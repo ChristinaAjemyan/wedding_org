@@ -1,0 +1,1604 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Свадебная рассадка</title>
+<style>
+:root{
+  --bg:#0e0b09;--surf:#161210;--surf2:#1e1915;--surf3:#28221c;
+  --brd:#2c2218;--brd2:#3a2f24;
+  --acc:#c4815a;--acc2:#a8607a;--acc-dim:rgba(196,129,90,.15);
+  --grn:#5db87a;--grn-dim:rgba(93,184,122,.12);
+  --red:#e06070;--red-dim:rgba(224,96,112,.12);
+  --txt:#ecdbc6;--txt2:#8a7564;--txt3:#4a3c30;
+  --gold:#e8c090;
+  --sh:0 4px 24px rgba(0,0,0,.55);
+  --sh-pop:0 8px 40px rgba(0,0,0,.7);
+  --r:8px;--r-lg:14px;--r-pill:999px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--txt);display:flex;flex-direction:column;height:100dvh;overflow:hidden;user-select:none}
+
+/* ── Toolbar ── */
+#tb{display:flex;align-items:center;gap:4px;padding:7px 10px;background:var(--surf);border-bottom:1px solid var(--brd);flex-shrink:0;overflow-x:auto}
+#tb::-webkit-scrollbar{display:none}
+.btn{padding:5px 12px;border:none;border-radius:var(--r);cursor:pointer;font-size:12px;font-weight:600;white-space:nowrap;flex-shrink:0;transition:filter .12s,transform .08s}
+.btn:active{transform:scale(.96)}
+.rose{background:var(--acc2);color:#fff}
+.rose:hover{filter:brightness(1.12)}
+.dark{background:var(--surf3);color:var(--txt);border:1px solid var(--brd2)}
+.dark:hover{background:var(--surf2);border-color:var(--acc)}
+.clr{display:flex;align-items:center;gap:4px;font-size:11px;flex-shrink:0;color:var(--txt2)}
+.clr input[type=color]{width:24px;height:24px;border:none;border-radius:5px;cursor:pointer;padding:0;background:none;outline:1px solid var(--brd2)}
+#cc{flex:1;position:relative;overflow:hidden;min-height:0;min-width:0}
+canvas{display:block;touch-action:none}
+#hint{display:none;position:absolute;top:12px;left:50%;transform:translateX(-50%);background:var(--acc);color:#fff;padding:5px 18px;border-radius:var(--r-pill);font-size:12px;font-weight:600;pointer-events:none;white-space:nowrap;animation:pulse 1.5s infinite;box-shadow:0 2px 12px rgba(196,129,90,.35)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.72}}
+
+/* ── Layout ── */
+#main{flex:1;display:flex;overflow:hidden;min-height:0}
+
+/* ── Guest sidebar ── */
+#gside{width:256px;background:var(--surf);border-right:1px solid var(--brd);display:flex;flex-direction:column;flex-shrink:0;transition:width .22s cubic-bezier(.4,0,.2,1);overflow:hidden}
+#gside.closed{width:0}
+#gsh{display:flex;align-items:center;gap:4px;padding:8px 10px;border-bottom:1px solid var(--brd);flex-shrink:0}
+#gsh h3{font-size:12px;font-weight:700;flex:1;white-space:nowrap;color:var(--txt);letter-spacing:.2px}
+#gcnt{font-size:10px;color:var(--txt2);margin-left:2px;flex-shrink:0}
+.ebtn{padding:4px 7px;font-size:11px;border-radius:var(--r);border:1px solid var(--brd2);background:var(--surf3);color:var(--txt2);cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all .12s}
+.ebtn:hover{border-color:var(--acc);color:var(--txt)}
+.ebtn.on{border-color:var(--red);color:var(--red);background:var(--red-dim)}
+.ebtn.lnk-active{border-color:var(--acc2);color:var(--acc2);background:rgba(168,96,122,.15)}
+.ebtn.conf-active{border-color:#e08030;color:#e08030;background:rgba(224,128,48,.12)}
+
+#gsearch{padding:8px 12px;background:var(--surf2);border:none;border-bottom:1px solid var(--brd);color:var(--txt);font-size:12px;width:100%;flex-shrink:0;outline:none;transition:background .12s}
+#gsearch:focus{background:var(--surf3)}
+#gsearch::placeholder{color:var(--txt3)}
+
+#gfilters{flex-shrink:0;border-bottom:1px solid var(--brd);padding:6px 0}
+.gfrow{display:flex;align-items:center;gap:6px;padding:3px 10px;min-height:28px}
+.gfrow+.gfrow{border-top:1px solid rgba(255,255,255,.03)}
+.gflbl{font-size:9px;color:var(--txt3);white-space:nowrap;flex-shrink:0;width:38px;text-align:right;font-weight:600;letter-spacing:.3px;text-transform:uppercase}
+.gfbtns{display:flex;gap:4px;flex:1;overflow-x:auto}
+.gfbtns::-webkit-scrollbar{display:none}
+.gfbtn{padding:3px 9px;background:var(--surf3);border:1px solid var(--brd2);border-radius:var(--r-pill);color:var(--txt2);font-size:9px;cursor:pointer;transition:all .12s;white-space:nowrap;flex-shrink:0;font-weight:500}
+.gfbtn:hover{border-color:var(--acc);color:var(--txt)}
+.gfbtn.sel{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+
+/* Guest list */
+#glist{flex:1;overflow-y:auto}
+#glist::-webkit-scrollbar{width:3px}
+#glist::-webkit-scrollbar-thumb{background:var(--brd2);border-radius:2px}
+#glist::-webkit-scrollbar-thumb:hover{background:var(--acc)}
+
+.gitem{display:flex;align-items:center;gap:8px;padding:6px 10px;cursor:pointer;transition:background .1s;border-bottom:1px solid rgba(255,255,255,.025)}
+.gitem:hover{background:rgba(255,255,255,.04)}
+.gitem.done{background:var(--grn-dim)}
+.gitem.done:hover{background:rgba(93,184,122,.18)}
+.gitem.sel{background:rgba(196,129,90,.12)}
+.gitem.lnk-first{background:rgba(168,96,122,.18)}
+
+.gav-sm{width:32px;height:32px;border-radius:50%;border:2px solid var(--brd2);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;position:relative;transition:border-color .15s,box-shadow .15s}
+.gitem.done .gav-sm{border-color:var(--grn);box-shadow:0 0 0 2px rgba(93,184,122,.2)}
+.gitem.sel .gav-sm{border-color:var(--acc);box-shadow:0 0 0 2px rgba(196,129,90,.28)}
+.gitem.lnk-first .gav-sm{border-color:var(--acc2);box-shadow:0 0 0 3px rgba(168,96,122,.4)}
+
+.gitem-info{flex:1;min-width:0}
+.gitem-name{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--txt)}
+.gitem-meta{display:flex;align-items:center;gap:4px;margin-top:2px;flex-wrap:wrap;min-height:14px}
+.gtag{font-size:8px;padding:1px 6px;border-radius:var(--r-pill);white-space:nowrap;line-height:15px;border:1px solid transparent;font-weight:500}
+.gtag-side{opacity:.9}
+.gtag-grp{background:rgba(255,255,255,.05);color:var(--txt2);border-color:var(--brd2)}
+.gitem-status{font-size:8px;color:var(--txt3);white-space:nowrap}
+.gitem.done .gitem-status{color:var(--grn);opacity:.9;font-weight:600}
+
+.gitem-badges{font-size:10px;flex-shrink:0;white-space:nowrap}
+.gdel{display:none;background:var(--red);border:none;border-radius:50%;width:18px;height:18px;color:#fff;font-size:10px;line-height:18px;text-align:center;cursor:pointer;flex-shrink:0;padding:0;transition:transform .1s}
+.gdel:hover{transform:scale(1.15)}
+.gitem.edit .gdel{display:block}
+.gedit{background:none;border:none;color:var(--txt2);font-size:12px;cursor:pointer;padding:2px 5px;flex-shrink:0;opacity:.55;transition:opacity .15s,color .15s;line-height:1}
+.gedit:hover{opacity:1;color:var(--acc)}
+
+.gadd-btn{display:flex;align-items:center;gap:9px;padding:9px 12px;cursor:pointer;border-top:1px solid var(--brd);flex-shrink:0;opacity:.5;transition:opacity .12s,background .12s}
+.gadd-btn:hover{opacity:1;background:var(--surf2)}
+.gadd-circle{width:28px;height:28px;border-radius:50%;border:2px dashed var(--brd2);display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--txt3);flex-shrink:0;transition:border-color .12s,color .12s}
+.gadd-btn:hover .gadd-circle{border-color:var(--acc);color:var(--acc)}
+
+.glist-hdr{width:100%;display:flex;align-items:center;gap:6px;padding:8px 10px 3px;font-size:9px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--txt2);margin-top:4px}
+.glist-hdr:first-child{margin-top:0}
+.glist-hdr span{white-space:nowrap}
+.glist-hdr-line{flex:1;height:1px;background:var(--brd)}
+.glist-subhdr{width:100%;font-size:8px;color:var(--txt3);padding:2px 10px 2px;display:flex;align-items:center;gap:4px}
+.glist-subhdr::after{content:'';flex:1;height:1px;background:var(--brd)}
+.gempty{padding:22px 10px;text-align:center;font-size:12px;color:var(--txt3)}
+
+/* ── Modals ── */
+.ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:100;align-items:center;justify-content:center;backdrop-filter:blur(2px)}
+.ov.on{display:flex}
+.modal{background:var(--surf2);border:1px solid var(--brd2);border-radius:var(--r-lg);padding:20px;width:min(310px,94vw);max-height:90dvh;overflow-y:auto;box-shadow:var(--sh-pop)}
+.modal h3{text-align:center;margin-bottom:16px;font-size:15px;color:var(--txt);font-weight:700}
+.fg{margin-bottom:12px}
+.fg label{display:block;margin-bottom:5px;font-size:11px;color:var(--txt2);font-weight:500}
+.fg select,.fg input[type=text],.fg input[type=number],.fg textarea{width:100%;padding:8px 10px;background:var(--surf3);border:1px solid var(--brd2);border-radius:var(--r);color:var(--txt);font-size:13px;outline:none;transition:border-color .12s}
+.fg select:focus,.fg input[type=text]:focus,.fg input[type=number]:focus,.fg textarea:focus{border-color:var(--acc)}
+.fg input[type=color]{width:100%;height:34px;border:none;border-radius:var(--r);cursor:pointer;background:var(--surf3);outline:1px solid var(--brd2)}
+.fg textarea{resize:vertical;min-height:80px}
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.sb{padding:9px 4px;background:var(--surf3);border:2px solid transparent;border-radius:var(--r);cursor:pointer;color:var(--txt2);text-align:center;font-size:11px;transition:border-color .15s,color .15s}
+.sb:hover{color:var(--txt)}
+.sb.sel{border-color:var(--acc2);color:var(--txt)}
+.sb svg{display:block;margin:0 auto 3px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ma{display:flex;gap:8px;margin-top:14px}
+.ma .btn{flex:1;padding:9px}
+#dtypes{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:4px}
+.dt{padding:8px 3px;background:var(--surf3);border:2px solid transparent;border-radius:var(--r);cursor:pointer;text-align:center;font-size:17px;transition:border-color .15s}
+.dt:hover{border-color:var(--brd2)}
+.dt.sel{border-color:var(--acc2)}
+.dt span{display:block;font-size:9px;color:var(--txt3);margin-top:2px}
+
+/* ── Rename popup ── */
+#rpop{display:none;position:fixed;z-index:200;background:var(--surf2);border:1px solid var(--acc);border-radius:var(--r-lg);padding:13px;box-shadow:var(--sh-pop);width:min(224px,90vw)}
+#rpop label{font-size:11px;color:var(--txt2);display:block;margin-bottom:5px}
+#rin{width:100%;padding:7px 9px;background:var(--surf3);border:1px solid var(--brd2);border-radius:var(--r);color:var(--txt);font-size:13px;margin-bottom:9px;outline:none}
+#rin:focus{border-color:var(--acc)}
+#rpop .rpa{display:flex;gap:5px}
+#rpop .rpa button{flex:1;padding:7px;border:none;border-radius:var(--r);cursor:pointer;font-size:12px;font-weight:600}
+
+/* ── Chair popup ── */
+#cpop{display:none;position:fixed;z-index:200;background:var(--surf2);border:1px solid var(--brd2);border-radius:var(--r-lg);padding:13px;box-shadow:var(--sh-pop);min-width:164px}
+#cpop .cn{font-size:13px;font-weight:700;margin-bottom:10px;text-align:center;color:var(--gold)}
+#cpop button{display:block;width:100%;padding:8px;border:none;border-radius:var(--r);cursor:pointer;font-size:12px;font-weight:600;margin-bottom:5px;transition:filter .1s}
+#cpop button:hover{filter:brightness(1.1)}
+
+/* ── Context menu ── */
+#cm{display:none;position:fixed;z-index:300;background:var(--surf2);border:1px solid var(--brd2);border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--sh-pop);min-width:174px}
+#cm button{display:block;width:100%;padding:9px 15px;background:none;border:none;color:var(--txt);text-align:left;cursor:pointer;font-size:12px;transition:background .08s}
+#cm button:hover,#cm button:active{background:var(--surf3)}
+.rotrow{display:flex;align-items:center;padding:5px 11px;gap:5px}
+.rotrow label{font-size:11px;color:var(--txt2);flex:1}
+.rotrow button{padding:4px 8px;background:var(--surf3);border:1px solid var(--brd2);border-radius:var(--r);color:var(--txt);font-size:11px;cursor:pointer;transition:border-color .1s}
+.rotrow button:hover{border-color:var(--acc)}
+#cm hr{border:none;border-top:1px solid var(--brd);margin:3px 0}
+#cm .del{color:var(--red)}
+
+/* ── Table sizes modal ── */
+.sz-section{margin-bottom:16px}
+.sz-section h4{font-size:9px;color:var(--txt3);letter-spacing:.7px;text-transform:uppercase;margin-bottom:9px;padding-bottom:5px;border-bottom:1px solid var(--brd)}
+.sz-row{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.sz-lbl{width:52px;font-size:10px;color:var(--txt2);flex-shrink:0;text-align:right}
+.sz-row input[type=range]{flex:1;accent-color:var(--acc);cursor:pointer;height:3px}
+.sz-val{width:38px;font-size:11px;font-weight:700;color:var(--gold);flex-shrink:0;text-align:right}
+.sz-rec{font-size:8px;flex-shrink:0;width:60px;text-align:right;color:var(--txt3)}
+.sz-rec.in-range{color:var(--grn)}.sz-rec.out-range{color:#e08050}
+.sz-hint{font-size:9px;color:var(--txt3);margin-top:6px;padding:6px 8px;background:rgba(255,255,255,.03);border-radius:var(--r);line-height:1.6}
+.dim-lbl{font-family:'Segoe UI',system-ui,sans-serif}
+
+/* ── Avatar badges ── */
+.side-pip{position:absolute;top:0;left:0;width:9px;height:9px;border-radius:50%;border:1.5px solid var(--surf);z-index:1}
+.gcb{position:absolute;font-size:8px;display:flex;align-items:center;justify-content:center;border:1.5px solid var(--surf);border-radius:50%;width:13px;height:13px;z-index:2;cursor:default}
+.gcb-couple{top:-2px;right:-2px;background:#5a2040}
+.gcb-conflict{bottom:-2px;left:-2px;background:#5a2010}
+
+/* ── Modal pickers ── */
+.pick-row{display:flex;gap:5px;margin-top:3px}
+.pick-btn{flex:1;padding:6px 2px;background:var(--surf3);border:2px solid transparent;border-radius:var(--r);cursor:pointer;color:var(--txt2);text-align:center;font-size:11px;transition:border-color .15s,color .15s}
+.pick-btn:hover{color:var(--txt)}
+.pick-btn.sel{border-color:var(--acc2);color:var(--txt)}
+.pick-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:3px}
+.pick-btn-g{padding:6px 2px;background:var(--surf3);border:2px solid transparent;border-radius:var(--r);cursor:pointer;color:var(--txt2);text-align:center;font-size:10px;transition:border-color .15s,color .15s}
+.pick-btn-g:hover{color:var(--txt)}
+.pick-btn-g.sel{border-color:var(--grn);color:var(--txt)}
+
+/* ── Stats box ── */
+#statsbox{position:absolute;top:10px;right:10px;background:var(--surf2);border:1px solid var(--brd2);border-radius:var(--r);padding:9px 13px;z-index:10;pointer-events:none;box-shadow:var(--sh);min-width:150px}
+.st-title{font-size:8px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--txt3);margin-bottom:5px}
+.st-row{display:flex;align-items:center;gap:6px;padding:2px 0;font-size:10px}
+.st-row>span:first-child{font-size:11px;width:14px;text-align:center;flex-shrink:0}
+.st-lbl{flex:1;color:var(--txt2)}
+.st-val{font-weight:700;font-size:12px;color:var(--txt)}
+#st-seated{color:var(--grn)}
+#st-free{color:var(--txt)}
+.st-hr{border:none;border-top:1px solid var(--brd);margin:5px 0}
+</style>
+</head>
+<body>
+
+<div id="tb">
+  <button class="btn rose" onclick="openAddTable()">+ Стол</button>
+  <button class="btn dark" onclick="openAddDecor()">🌸 Декор</button>
+  <button class="btn dark" onclick="openRoom()">⚙️ Зал</button>
+  <button class="btn dark" onclick="openSizes()">📐 Размеры</button>
+  <div class="clr"><label>Пол</label><input type="color" id="cFloor" value="#f0e0c8" oninput="S.floorColor=this.value;R();saveState()"></div>
+  <div class="clr"><label>Стол</label><input type="color" id="cTable" value="#7a4f2e" oninput="S.defTable=this.value;R();saveState()"></div>
+  <div class="clr"><label>Стул</label><input type="color" id="cChair" value="#c8944a" oninput="S.defChair=this.value;R();saveState()"></div>
+  <button class="btn dark" onclick="resetView()">🎯</button>
+  <button class="btn dark" id="gsbtn" onclick="toggleGSide()" title="Список гостей">👥 Гости</button>
+  <button class="btn dark" onclick="openPrint()">🖨️ Печать</button>
+</div>
+
+<div id="main">
+  <div id="gside">
+    <div id="gsh">
+      <h3>👥 Гости</h3>
+      <span id="gcnt" style="font-size:10px;opacity:.5;margin-left:2px;flex-shrink:0"></span>
+      <button class="ebtn" id="ebtn" onclick="toggleEdit(event)" title="Редактировать">✏️</button>
+      <button class="ebtn" id="cbtn" onclick="toggleLinkMode('couple',event)" title="Связать пару">💕</button>
+      <button class="ebtn" id="xbtn" onclick="toggleLinkMode('conflict',event)" title="Конфликт">⚡</button>
+    </div>
+    <input type="text" id="gsearch" placeholder="Поиск по имени..." oninput="guestFilter=this.value;rebuildGuests()">
+    <div id="gfilters">
+      <div class="gfrow">
+        <span class="gflbl">Статус</span>
+        <div class="gfbtns" id="gf-status">
+          <button class="gfbtn sel" onclick="setGFilter('all',this)">Все</button>
+          <button class="gfbtn" onclick="setGFilter('unseated',this)">Без места</button>
+          <button class="gfbtn" onclick="setGFilter('seated',this)">За столом</button>
+        </div>
+      </div>
+      <div class="gfrow">
+        <span class="gflbl">Сторона</span>
+        <div class="gfbtns" id="gf-side">
+          <button class="gfbtn sel" onclick="setGSideFilter(null,this)">Все</button>
+          <button class="gfbtn" onclick="setGSideFilter('groom',this)">💍 Жених</button>
+          <button class="gfbtn" onclick="setGSideFilter('bride',this)">💐 Невеста</button>
+        </div>
+      </div>
+      <div class="gfrow">
+        <span class="gflbl">Группа</span>
+        <div class="gfbtns" id="gf-grp"></div>
+      </div>
+    </div>
+    <div id="glist"></div>
+    <div class="gadd-btn" onclick="openAddGuest()">
+      <div class="gadd-circle">+</div>
+      <span style="font-size:11px">Добавить гостя</span>
+    </div>
+  </div>
+  <div id="cc"><canvas id="cv"></canvas><div id="hint"></div>
+    <div id="statsbox">
+      <div class="st-title">Статистика</div>
+      <div class="st-row"><span>👥</span><span class="st-lbl">Всего</span><span class="st-val" id="st-total">0</span></div>
+      <div class="st-row"><span>✅</span><span class="st-lbl">Рассажено</span><span class="st-val" id="st-seated">0</span></div>
+      <div class="st-row"><span>⏳</span><span class="st-lbl">Без места</span><span class="st-val" id="st-free">0</span></div>
+      <hr class="st-hr">
+      <div class="st-row"><span>💍</span><span class="st-lbl">Жених</span><span class="st-val" id="st-groom">—</span></div>
+      <div class="st-row"><span>💐</span><span class="st-lbl">Невеста</span><span class="st-val" id="st-bride">—</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- Table modal -->
+<div class="ov" id="tov"><div class="modal">
+  <h3>➕ Добавить стол</h3>
+  <div class="fg"><label>Форма</label>
+    <div class="sg">
+      <div class="sb sel" onclick="pickShape('round',this)"><svg width="30" height="30"><circle cx="15" cy="15" r="12" fill="#7a4f2e"/></svg>Круглый</div>
+      <div class="sb" onclick="pickShape('oval',this)"><svg width="30" height="30"><ellipse cx="15" cy="15" rx="13" ry="7" fill="#7a4f2e"/></svg>Овальный</div>
+      <div class="sb" onclick="pickShape('rect',this)"><svg width="30" height="30"><rect x="1" y="8" width="28" height="14" rx="2" fill="#7a4f2e"/></svg>Прямоуг.</div>
+      <div class="sb" onclick="pickShape('square',this)"><svg width="30" height="30"><rect x="5" y="5" width="20" height="20" rx="2" fill="#7a4f2e"/></svg>Квадрат</div>
+    </div>
+  </div>
+  <div class="fg"><label>Мест</label>
+    <select id="mSeats"><option value="4">4</option><option value="6">6</option><option value="8" selected>8</option><option value="10">10</option><option value="12">12</option><option value="14">14</option><option value="16">16</option></select>
+  </div>
+  <div class="fg"><label>Название</label><input type="text" id="mName" placeholder="Стол 1"></div>
+  <div class="ma">
+    <button class="btn dark" onclick="$('tov').classList.remove('on')">Отмена</button>
+    <button class="btn rose" onclick="addTable()">Добавить</button>
+  </div>
+</div></div>
+
+<!-- Decor modal -->
+<div class="ov" id="dov"><div class="modal">
+  <h3>🌸 Добавить декор</h3>
+  <div class="fg"><label>Элемент</label><div id="dtypes"></div></div>
+  <div class="row2">
+    <div class="fg"><label>Ширина (м)</label><input type="number" id="dW" value="3" min="0.5" step="0.5"></div>
+    <div class="fg"><label>Глубина (м)</label><input type="number" id="dH" value="2" min="0.5" step="0.5"></div>
+  </div>
+  <div class="fg"><label>Название</label><input type="text" id="dName" placeholder="Необязательно"></div>
+  <div class="ma">
+    <button class="btn dark" onclick="$('dov').classList.remove('on')">Отмена</button>
+    <button class="btn rose" onclick="addDecor()">Добавить</button>
+  </div>
+</div></div>
+
+<!-- Room modal -->
+<div class="ov" id="rov"><div class="modal">
+  <h3>🏛 Размер зала</h3>
+  <div class="row2">
+    <div class="fg"><label>Ширина (м)</label><input type="number" id="rW" min="5" max="80" step="1" value="12"></div>
+    <div class="fg"><label>Длина (м)</label><input type="number" id="rH" min="5" max="80" step="1" value="10"></div>
+  </div>
+  <div class="fg"><label>Цвет стен</label><input type="color" id="cWall" value="#8a6a50" oninput="S.wallColor=this.value;R();saveState()"></div>
+  <div class="ma">
+    <button class="btn dark" onclick="$('rov').classList.remove('on')">Отмена</button>
+    <button class="btn rose" onclick="saveRoom()">Применить</button>
+  </div>
+</div></div>
+
+<!-- Guests modal -->
+<div class="ov" id="gov"><div class="modal">
+  <h3>👤 Добавить гостей</h3>
+  <div class="fg"><label>Имена — каждое с новой строки</label>
+    <textarea id="gnames" placeholder="Анна Иванова&#10;Михаил Петров&#10;Елена Смирнова"></textarea>
+  </div>
+  <div class="fg"><label>Пол</label>
+    <div class="pick-row">
+      <button class="pick-btn sel" id="gs-gender-none" onclick="pickGender(null,this)">— Не указан</button>
+      <button class="pick-btn" id="gs-gender-male" onclick="pickGender('male',this)">♂ Мужской</button>
+      <button class="pick-btn" id="gs-gender-female" onclick="pickGender('female',this)">♀ Женский</button>
+    </div>
+  </div>
+  <div class="fg"><label>Сторона</label>
+    <div class="pick-row">
+      <button class="pick-btn sel" id="gs-none" onclick="pickSide(null,this)">— Без стороны</button>
+      <button class="pick-btn" id="gs-groom" onclick="pickSide('groom',this)">💍 Жених</button>
+      <button class="pick-btn" id="gs-bride" onclick="pickSide('bride',this)">💐 Невеста</button>
+    </div>
+  </div>
+  <div class="fg"><label>Группа</label>
+    <div class="pick-grid">
+      <button class="pick-btn-g sel" onclick="pickGroup(null,this)">— Без группы</button>
+      <button class="pick-btn-g" onclick="pickGroup('family_close',this)">👪 Близкие родств.</button>
+      <button class="pick-btn-g" onclick="pickGroup('family_distant',this)">👥 Дальние родств.</button>
+      <button class="pick-btn-g" onclick="pickGroup('family_mom',this)">👩 Родственники (мама)</button>
+      <button class="pick-btn-g" onclick="pickGroup('family_dad',this)">👨 Родственники (папа)</button>
+      <button class="pick-btn-g" onclick="pickGroup('friends',this)">👫 Друзья</button>
+      <button class="pick-btn-g" onclick="pickGroup('colleagues',this)">💼 Коллеги</button>
+    </div>
+    <div id="cg-list" style="display:flex;flex-wrap:wrap;gap:5px;margin-top:5px"></div>
+    <div style="display:flex;gap:5px;margin-top:5px;align-items:center">
+      <input type="text" id="cg-input" placeholder="Своя категория..." onkeydown="if(event.key==='Enter'){addCustomGroup();event.preventDefault()}" style="flex:1;padding:5px 8px;background:var(--surf3);border:1px solid var(--brd2);border-radius:var(--r);color:var(--txt);font-size:11px;outline:none">
+      <button class="btn dark" style="padding:5px 8px;font-size:11px;flex-shrink:0" onclick="addCustomGroup()">+</button>
+    </div>
+  </div>
+  <div class="ma">
+    <button class="btn dark" onclick="$('gov').classList.remove('on')">Отмена</button>
+    <button class="btn rose" onclick="saveGuests()">Добавить</button>
+  </div>
+</div></div>
+
+<!-- Guest edit modal -->
+<div class="ov" id="geov"><div class="modal">
+  <h3>✏️ Редактировать гостя</h3>
+  <div class="fg"><label>Имя</label><input type="text" id="ge-name" placeholder="Имя гостя"></div>
+  <div class="fg"><label>Пол</label>
+    <div class="pick-row" id="ge-genders">
+      <button class="pick-btn" id="geg-none" onclick="pickGEGender(null,this)">— Не указан</button>
+      <button class="pick-btn" id="geg-male" onclick="pickGEGender('male',this)">♂ Мужской</button>
+      <button class="pick-btn" id="geg-female" onclick="pickGEGender('female',this)">♀ Женский</button>
+    </div>
+  </div>
+  <div class="fg"><label>Сторона</label>
+    <div class="pick-row" id="ge-sides">
+      <button class="pick-btn" id="ges-none" onclick="pickGESide(null,this)">— Без стороны</button>
+      <button class="pick-btn" id="ges-groom" onclick="pickGESide('groom',this)">💍 Жених</button>
+      <button class="pick-btn" id="ges-bride" onclick="pickGESide('bride',this)">💐 Невеста</button>
+    </div>
+  </div>
+  <div class="fg"><label>Группа</label>
+    <div class="pick-grid" id="ge-groups">
+      <button class="pick-btn-g" data-grp="" onclick="pickGEGroup(null,this)">— Без группы</button>
+      <button class="pick-btn-g" data-grp="family_close" onclick="pickGEGroup('family_close',this)">👪 Близкие родств.</button>
+      <button class="pick-btn-g" data-grp="family_distant" onclick="pickGEGroup('family_distant',this)">👥 Дальние родств.</button>
+      <button class="pick-btn-g" data-grp="family_mom" onclick="pickGEGroup('family_mom',this)">👩 Родственники (мама)</button>
+      <button class="pick-btn-g" data-grp="family_dad" onclick="pickGEGroup('family_dad',this)">👨 Родственники (папа)</button>
+      <button class="pick-btn-g" data-grp="friends" onclick="pickGEGroup('friends',this)">👫 Друзья</button>
+      <button class="pick-btn-g" data-grp="colleagues" onclick="pickGEGroup('colleagues',this)">💼 Коллеги</button>
+    </div>
+    <div id="ge-cg-list" style="display:flex;flex-wrap:wrap;gap:5px;margin-top:5px"></div>
+  </div>
+  <div class="ma">
+    <button class="btn dark" onclick="$('geov').classList.remove('on')">Отмена</button>
+    <button class="btn rose" onclick="saveGuestEdit()">Сохранить</button>
+  </div>
+</div></div>
+
+<!-- Sizes modal -->
+<div class="ov" id="szov"><div class="modal">
+  <h3>📐 Размеры столов</h3>
+  <div id="sz-body" style="max-height:calc(80dvh - 140px);overflow-y:auto;margin-bottom:10px"></div>
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+    <input type="checkbox" id="sz-showdims" onchange="S.showDims=this.checked;R();saveState()" style="cursor:pointer;accent-color:var(--acc);width:14px;height:14px;flex-shrink:0">
+    <label for="sz-showdims" style="font-size:11px;cursor:pointer;opacity:.8">Показывать размеры прямо на плане</label>
+  </div>
+  <div class="ma">
+    <button class="btn dark" onclick="resetSizes()">↺ По стандарту</button>
+    <button class="btn rose" onclick="$('szov').classList.remove('on')">Готово</button>
+  </div>
+</div></div>
+
+<!-- Rename popup -->
+<div id="rpop">
+  <label id="rlbl">Название</label>
+  <input type="text" id="rin" placeholder="Введите название">
+  <div class="rpa">
+    <button style="background:#c0687a;color:#fff" onclick="saveRename()">✓ Сохранить</button>
+    <button style="background:#2a2a3a;color:#999" onclick="closeRename()">✕</button>
+  </div>
+</div>
+
+<!-- Chair popup -->
+<div id="cpop">
+  <div class="cn" id="cpname"></div>
+  <button style="background:#c0687a;color:#fff" onclick="freeChair()">↩ Вернуть в список</button>
+  <button style="background:#2a2a3a;color:#888" onclick="closeCpop()">Закрыть</button>
+</div>
+
+<!-- Context menu -->
+<div id="cm">
+  <div class="rotrow">
+    <label>Поворот</label>
+    <button onclick="rotItem(-15)">−15°</button>
+    <button onclick="rotItem(15)">+15°</button>
+    <button onclick="rotItem(90)">90°</button>
+    <button onclick="rotItem(-90)">−90°</button>
+  </div>
+  <hr>
+  <button onclick="cmColor()">🎨 Цвет</button>
+  <button id="cmChairBtn" onclick="cmChairColor()">🪑 Цвет стульев</button>
+  <button id="cmAddChairBtn" onclick="cmAddChair()">＋ Добавить стул</button>
+  <button id="cmRemoveChairBtn" onclick="cmRemoveChair()">－ Убрать стул</button>
+  <button onclick="cmRename()">✏️ Переименовать</button>
+  <hr>
+  <button class="del" onclick="cmDelete()">🗑 Удалить</button>
+</div>
+
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+const SC=60; // 60px = 1 metre
+
+const DT={
+  dance:{label:'Танцпол',icon:'💃',dw:4,dh:4,color:'#1a3a2a'},
+  stage:{label:'Сцена',icon:'🎤',dw:5,dh:2,color:'#28204a'},
+  bar:{label:'Бар',icon:'🍷',dw:2.5,dh:1,color:'#3a1a10'},
+  cake:{label:'Торт',icon:'🎂',dw:1.5,dh:1,color:'#5a2040'},
+  dj:{label:'DJ пульт',icon:'🎵',dw:2,dh:1.5,color:'#101a2e'},
+  photo:{label:'Фотозона',icon:'📸',dw:3,dh:2,color:'#3a2a10'},
+  arch:{label:'Арка',icon:'🌸',dw:2,dh:0.6,color:'#3a2430'},
+  entrance:{label:'Вход',icon:'🚪',dw:2,dh:0.4,color:'#1a2a1a'},
+};
+
+const SIDES={
+  groom:{label:'Жених',  color:'#5a8cd8',icon:'💍'},
+  bride:{label:'Невеста',color:'#d87aa8',icon:'💐'}
+};
+const GROUPS={
+  family_close:   {label:'Близкие родственники', icon:'👪'},
+  family_distant: {label:'Дальние родственники',  icon:'👥'},
+  family_mom:     {label:'Родственники (мама)',   icon:'👩'},
+  family_dad:     {label:'Родственники (папа)',   icon:'👨'},
+  friends:        {label:'Друзья',                icon:'👫'},
+  colleagues:     {label:'Коллеги',               icon:'💼'},
+};
+
+// Default table sizes (cm) — used as fallback when S.tsizes is null
+const DTSIZES={round:{4:90,6:120,8:160,10:180,12:210,14:230,16:250},rectW:75,rectPP:55};
+// Recommended ranges [min, max] in cm
+const REC_ROUND={4:[90,105],6:[120,150],8:[150,185],10:[180,205],12:[200,225],14:[220,260],16:[240,285]};
+const REC_RECT_W=[72,82];
+const REC_RECT_PP=[60,72];
+
+const TDIMS={4:.9,6:1.2,8:1.6,10:1.8,12:2.1,14:2.3,16:2.5}; // kept for legacy
+const CO=0.17*SC,CW=0.45*SC,CD=0.45*SC; // real chair: 45×45cm, 17cm gap to table
+
+const S={
+  tables:[],guests:[],decors:[],customGroups:[],
+  room:{w:12,h:10},floorColor:'#f0e0c8',wallColor:'#8a6a50',
+  defTable:'#7a4f2e',defChair:'#c8944a',
+  pan:{x:0,y:0},zoom:1,
+  drag:null,dragOff:{x:0,y:0},dragType:null,
+  panning:false,panSt:{x:0,y:0},panOr:{x:0,y:0},
+  selGuest:null,ctxItem:null,ctxType:null,ctxSeat:null,
+  newShape:'round',newDecor:'dance',
+  nid:1,ngid:1,ndid:1,ncgid:1,editGuests:false,
+  tsizes:null,showDims:false,hlGuest:null
+};
+
+// --- Guest groups & linking ---
+function pickSide(v,el){newGuestSide=v;el.closest('.pick-row').querySelectorAll('.pick-btn').forEach(b=>b.classList.remove('sel'));el.classList.add('sel');}
+function pickGroup(v,el){newGuestGroup=v;el.closest('.pick-grid').querySelectorAll('.pick-btn-g').forEach(b=>b.classList.remove('sel'));el.classList.add('sel');}
+function pickGender(v,el){newGuestGender=v;el.closest('.pick-row').querySelectorAll('.pick-btn').forEach(b=>b.classList.remove('sel'));el.classList.add('sel');}
+function pickGEGender(v,el){editGuestGender=v;$('ge-genders').querySelectorAll('.pick-btn').forEach(b=>b.classList.remove('sel'));el.classList.add('sel');}
+
+function toggleLinkMode(mode,e){
+  e.stopPropagation();
+  if(linkMode===mode){linkMode=null;linkFirst=null;}
+  else{linkMode=mode;linkFirst=null;S.editGuests=false;$('ebtn').classList.remove('on');selectGuest(null);}
+  $('cbtn').classList.toggle('lnk-active',linkMode==='couple');
+  $('xbtn').classList.toggle('conf-active',linkMode==='conflict');
+  rebuildGuests();
+  if(linkMode){$('hint').style.display='block';$('hint').textContent=linkMode==='couple'?'💕 Выберите двух гостей — они станут парой':'⚡ Выберите двух гостей — отметить конфликт';}
+  else $('hint').style.display='none';
+}
+
+function doLink(g){
+  if(!linkFirst){
+    linkFirst=g;
+    $('hint').textContent=linkMode==='couple'?'💕 Выбран: «'+g.name.split(' ')[0]+'» — теперь выберите пару':'⚡ Выбран: «'+g.name.split(' ')[0]+'» — выберите гостя для конфликта';
+    rebuildGuests();return;
+  }
+  if(linkFirst.id===g.id)return;
+  if(linkMode==='couple'){
+    if(linkFirst.partnerId){const o=S.guests.find(x=>x.id===linkFirst.partnerId);if(o)o.partnerId=null;}
+    if(g.partnerId){const o=S.guests.find(x=>x.id===g.partnerId);if(o)o.partnerId=null;}
+    linkFirst.partnerId=g.id;g.partnerId=linkFirst.id;
+  }else{
+    if(!linkFirst.conflicts)linkFirst.conflicts=[];
+    if(!g.conflicts)g.conflicts=[];
+    if(!linkFirst.conflicts.includes(g.id)){linkFirst.conflicts.push(g.id);g.conflicts.push(linkFirst.id);}
+  }
+  linkMode=null;linkFirst=null;
+  $('cbtn').classList.remove('lnk-active');$('xbtn').classList.remove('conf-active');
+  $('hint').style.display='none';
+  rebuildGuests();saveState();
+}
+
+function unlinkCouple(g,e){
+  e.stopPropagation();
+  if(g.partnerId){const o=S.guests.find(x=>x.id===g.partnerId);if(o)o.partnerId=null;}
+  g.partnerId=null;rebuildGuests();saveState();
+}
+
+function clearConflicts(g,e){
+  e.stopPropagation();
+  (g.conflicts||[]).forEach(cid=>{const o=S.guests.find(x=>x.id===cid);if(o&&o.conflicts)o.conflicts=o.conflicts.filter(id=>id!==g.id);});
+  g.conflicts=[];rebuildGuests();saveState();
+}
+
+function addCustomGroup(){
+  const input=$('cg-input');if(!input)return;
+  const label=input.value.trim();if(!label)return;
+  if(!S.customGroups)S.customGroups=[];
+  S.customGroups.push({id:S.ncgid++,label});
+  input.value='';rebuildCustomGroupPicker();saveState();
+}
+
+function deleteCustomGroup(id){
+  if(!S.customGroups)return;
+  S.customGroups=S.customGroups.filter(g=>g.id!==id);
+  S.guests.forEach(g=>{if(g.group===`custom_${id}`)g.group=null;});
+  rebuildCustomGroupPicker();rebuildGuests();saveState();
+}
+
+// --- Table sizes modal ---
+function openSizes(){
+  if(!S.tsizes)S.tsizes=JSON.parse(JSON.stringify(DTSIZES));
+  buildSizesModal();
+  $('szov').classList.add('on');
+  $('sz-showdims').checked=!!S.showDims;
+}
+
+function buildSizesModal(){
+  if(!S.tsizes)S.tsizes=JSON.parse(JSON.stringify(DTSIZES));
+  const ts=S.tsizes,body=$('sz-body');
+  body.innerHTML='';
+
+  // Room context
+  const info=document.createElement('div');
+  info.style.cssText='font-size:9px;opacity:.38;margin-bottom:10px;padding:4px 6px;background:rgba(255,255,255,.04);border-radius:4px';
+  info.textContent=`Зал: ${S.room.w}×${S.room.h} м · Масштаб: 60 px = 1 м`;
+  body.appendChild(info);
+
+  function makeRow(lbl,min,max,val,rec,onchg){
+    const inR=val>=rec[0]&&val<=rec[1];
+    const row=document.createElement('div');row.className='sz-row';
+    row.innerHTML=
+      `<span class="sz-lbl">${lbl}</span>`+
+      `<input type="range" min="${min}" max="${max}" value="${val}" `+
+        `oninput="${onchg};this.nextElementSibling.textContent=this.value+'cm'">`+
+      `<span class="sz-val">${val}cm</span>`+
+      `<span class="sz-rec ${inR?'in-range':'out-range'}">${rec[0]}–${rec[1]}</span>`;
+    return row;
+  }
+
+  // Round / Oval section
+  const rs=document.createElement('div');rs.className='sz-section';
+  rs.innerHTML='<h4>Круглые / Овальные (диаметр стола)</h4>';
+  for(const n of [4,6,8,10,12,14,16]){
+    const cur=(ts.round||DTSIZES.round)[n]||DTSIZES.round[n]||160;
+    const rec=REC_ROUND[n]||[cur-20,cur+30];
+    rs.appendChild(makeRow(n+' мест',rec[0]-25,rec[1]+45,cur,rec,`updSize('round',${n},+this.value)`));
+  }
+  const rh=document.createElement('div');rh.className='sz-hint';rh.id='sz-rh';
+  rh.innerHTML=getSzHintRound();rs.appendChild(rh);
+  body.appendChild(rs);
+
+  // Rect / Square section
+  const rectS=document.createElement('div');rectS.className='sz-section';
+  rectS.innerHTML='<h4>Прямоугольные / Квадратные</h4>';
+  rectS.appendChild(makeRow('Ширина',60,100,ts.rectW||DTSIZES.rectW,REC_RECT_W,"updSize('rectW',null,+this.value)"));
+  rectS.appendChild(makeRow('На гостя',45,85,ts.rectPP||DTSIZES.rectPP,REC_RECT_PP,"updSize('rectPP',null,+this.value)"));
+  const rch=document.createElement('div');rch.className='sz-hint';rch.id='sz-rch';
+  rch.innerHTML=getSzHintRect();rectS.appendChild(rch);
+  body.appendChild(rectS);
+}
+
+function getSzHintRound(){
+  const ts=S.tsizes||DTSIZES;
+  const rnd=ts.round||DTSIZES.round;
+  const rows=[[4,6,8],[10,12,16]].map(group=>
+    group.map(n=>{
+      const d=rnd[n]||DTSIZES.round[n];
+      const foot=Math.round(d+2*(17+45));
+      const pp=Math.round(d*Math.PI/n);
+      return `<b>${n}</b>: ⌀${d}cm · ${pp}cm/чел · со стульями ⌀${foot}cm`;
+    }).join('<br>')
+  ).join('<br>');
+  return rows;
+}
+
+function getSzHintRect(){
+  const ts=S.tsizes||DTSIZES;
+  const pp=ts.rectPP||DTSIZES.rectPP;
+  const rw=ts.rectW||DTSIZES.rectW;
+  const foot_w=rw+2*(17+45);
+  return [4,6,8,10].map(n=>{
+    const pl=Math.max(1,Math.floor((n-2)/2));
+    const len=Math.round(pl*pp+25);
+    const foot_l=len+2*(17+45);
+    return `<b>${n}</b>: ${len}×${rw}cm · со стульями ${foot_l}×${foot_w}cm`;
+  }).join('<br>');
+}
+
+function updSize(key,sub,val){
+  if(!S.tsizes)S.tsizes=JSON.parse(JSON.stringify(DTSIZES));
+  if(sub!=null)S.tsizes[key][sub]=val;
+  else S.tsizes[key]=val;
+  const rh=$('sz-rh');if(rh)rh.innerHTML=getSzHintRound();
+  const rch=$('sz-rch');if(rch)rch.innerHTML=getSzHintRect();
+  R();saveState();
+}
+
+function resetSizes(){
+  S.tsizes=JSON.parse(JSON.stringify(DTSIZES));
+  buildSizesModal();R();saveState();
+}
+
+function rebuildCustomGroupPicker(){
+  const list=$('cg-list');if(!list)return;
+  list.innerHTML='';
+  (S.customGroups||[]).forEach(cg=>{
+    const btn=document.createElement('button');
+    btn.className='pick-btn-g'+(newGuestGroup===`custom_${cg.id}`?' sel':'');
+    const lbl=document.createTextNode(`🏷 ${cg.label}`);
+    btn.appendChild(lbl);
+    const del=document.createElement('span');
+    del.textContent=' ✕';del.style.cssText='opacity:.5;margin-left:3px;font-size:8px;cursor:pointer';
+    del.onclick=e=>{e.stopPropagation();deleteCustomGroup(cg.id);};
+    btn.appendChild(del);
+    btn.onclick=e=>{
+      if(e.target===del)return;
+      newGuestGroup=`custom_${cg.id}`;
+      $('gov').querySelectorAll('.pick-btn-g').forEach(b=>b.classList.remove('sel'));
+      list.querySelectorAll('.pick-btn-g').forEach(b=>b.classList.remove('sel'));
+      btn.classList.add('sel');
+    };
+    list.appendChild(btn);
+  });
+}
+
+// --- Utils ---
+function resize(){const c=$('cc');cv.width=c.clientWidth;cv.height=c.clientHeight;R();}
+window.addEventListener('resize',resize);
+function mix(hex,amt,to=255){
+  let r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+  const f=v=>Math.round(v+(to-v)*amt).toString(16).padStart(2,'0');
+  return`#${f(r)}${f(g)}${f(b)}`;
+}
+function lighten(h,a){return mix(h,a,255);}
+function darken(h,a){return mix(h,a,0);}
+
+// --- Table geometry ---
+function dims(t){
+  const sn=t.sizeSeats||t.seats,ts=S.tsizes||DTSIZES;
+  const rnd=ts.round||DTSIZES.round;
+  const diam=(rnd[sn]||DTSIZES.round[sn]||160)/100;
+  const r=diam*SC/2;
+  if(t.shape==='round')return{r};
+  if(t.shape==='oval')return{rx:r*1.4,ry:r*.75};
+  const pp=(ts.rectPP||DTSIZES.rectPP)/100;
+  const rw=(ts.rectW||DTSIZES.rectW)/100;
+  if(t.shape==='rect'){const pl=Math.max(1,Math.floor((sn-2)/2));return{w:(pl*pp+.25)*SC,h:rw*SC};}
+  const pl=Math.ceil(sn/4);return{w:(pl*pp+.25)*SC,h:(pl*pp+.25)*SC};
+}
+
+function rawChairs(t){
+  const n=t.seats,d=dims(t),chs=[];
+  if(t.shape==='round'){
+    for(let i=0;i<n;i++){const a=2*Math.PI*i/n-Math.PI/2;chs.push({dx:Math.cos(a)*(d.r+CO),dy:Math.sin(a)*(d.r+CO),a});}
+  } else if(t.shape==='oval'){
+    for(let i=0;i<n;i++){const a=2*Math.PI*i/n-Math.PI/2;chs.push({dx:Math.cos(a)*(d.rx+CO*.9),dy:Math.sin(a)*(d.ry+CO*.8),a});}
+  } else if(t.shape==='rect'){
+    const hw=d.w/2,hh=d.h/2;
+    const pt=Math.max(1,Math.ceil((n-2)/2)),pb=Math.max(1,Math.floor((n-2)/2));
+    for(let i=0;i<pt;i++){
+      const x=-hw+(i+1)*d.w/(pt+1);
+      const la=pt<2?-Math.PI/2:i===0?Math.PI:i===pt-1?0:i%2===1?-Math.PI/2:Math.PI/2;
+      const lin=pt>=2&&i>0&&i<pt-1&&i%2===0;
+      chs.push({dx:x,dy:-hh-CO,a:-Math.PI/2,la,lin});
+    }
+    for(let i=0;i<pb;i++){
+      const x=-hw+(i+1)*d.w/(pb+1);
+      const la=pb<2?Math.PI/2:i===0?Math.PI:i===pb-1?0:i%2===1?Math.PI/2:-Math.PI/2;
+      const lin=pb>=2&&i>0&&i<pb-1&&i%2===0;
+      chs.push({dx:x,dy:hh+CO,a:Math.PI/2,la,lin});
+    }
+    chs.push({dx:-hw-CO,dy:0,a:Math.PI});chs.push({dx:hw+CO,dy:0,a:0});
+  } else {
+    const hw=d.w/2,hh=d.h/2,ps=Math.ceil(n/4);
+    const sides=[
+      {ax:'x',s:-hw,e:hw,fdx:0,fdy:-hh-CO,a:-Math.PI/2},
+      {ax:'y',s:-hh,e:hh,fdx:hw+CO,fdy:0,a:0},
+      {ax:'x',s:hw,e:-hw,fdx:0,fdy:hh+CO,a:Math.PI/2},
+      {ax:'y',s:hh,e:-hh,fdx:-hw-CO,fdy:0,a:Math.PI}
+    ];
+    let done=0;
+    for(const sd of sides){
+      const cnt=Math.min(ps,n-done);
+      for(let i=0;i<cnt;i++){
+        const tv=cnt>1?i/(cnt-1):.5,v=sd.s+tv*(sd.e-sd.s);
+        chs.push(sd.ax==='x'?{dx:v,dy:sd.fdy,a:sd.a}:{dx:sd.fdx,dy:v,a:sd.a});
+      }
+      done+=cnt;if(done>=n)break;
+    }
+  }
+  return chs;
+}
+
+function getChairs(t){
+  const rot=t.rot||0,cos=Math.cos(rot),sin=Math.sin(rot);
+  return rawChairs(t).map(c=>({
+    x:t.x+c.dx*cos-c.dy*sin,y:t.y+c.dx*sin+c.dy*cos,
+    a:c.a+rot,sl:c.sl||0,
+    la:c.la!==undefined?c.la+rot:undefined,lin:!!c.lin
+  }));
+}
+
+// --- Table side & stats ---
+function getTableSide(t){
+  const gs=(t.seatGuests||[]).map(id=>id?S.guests.find(g=>g.id===id):null).filter(Boolean);
+  const sided=gs.filter(g=>g.side);
+  if(!sided.length)return null;
+  const gc=sided.filter(g=>g.side==='groom').length;
+  const bc=sided.filter(g=>g.side==='bride').length;
+  if(gc&&!bc)return'groom';
+  if(bc&&!gc)return'bride';
+  return'mixed';
+}
+function updateStats(){
+  const tot=S.guests.length;
+  const sea=S.guests.filter(g=>g.seated).length;
+  const gt=S.guests.filter(g=>g.side==='groom').length;
+  const gs=S.guests.filter(g=>g.side==='groom'&&g.seated).length;
+  const bt=S.guests.filter(g=>g.side==='bride').length;
+  const bs=S.guests.filter(g=>g.side==='bride'&&g.seated).length;
+  $('st-total').textContent=tot;
+  $('st-seated').textContent=sea;
+  $('st-free').textContent=tot-sea;
+  $('st-groom').textContent=gt?`${gs}/${gt}`:'—';
+  $('st-bride').textContent=bt?`${bs}/${bt}`:'—';
+}
+
+// --- Render ---
+function R(){
+  ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.save();ctx.translate(S.pan.x,S.pan.y);ctx.scale(S.zoom,S.zoom);
+  drawRoom();
+  S.decors.forEach(drawDecor);
+  S.tables.forEach(drawTable);
+  if(dragGuest&&dragGuestPos)drawDragGhost();
+  ctx.restore();
+}
+
+function drawRoom(){
+  const rw=S.room.w*SC,rh=S.room.h*SC;
+  ctx.fillStyle=darken(S.floorColor,.22);ctx.fillRect(-3000,-3000,rw+6000,rh+6000);
+  ctx.fillStyle=S.floorColor;ctx.fillRect(0,0,rw,rh);
+
+  // grid
+  ctx.strokeStyle='rgba(0,0,0,.1)';ctx.lineWidth=.8;
+  for(let m=0;m<=S.room.w;m++){ctx.beginPath();ctx.moveTo(m*SC,0);ctx.lineTo(m*SC,rh);ctx.stroke();}
+  for(let m=0;m<=S.room.h;m++){ctx.beginPath();ctx.moveTo(0,m*SC);ctx.lineTo(rw,m*SC);ctx.stroke();}
+
+  // scale labels
+  const lz=S.zoom<.5?5:S.zoom<.8?2:1;
+  ctx.save();ctx.fillStyle='rgba(0,0,0,.25)';ctx.font=`${Math.round(9/S.zoom)}px sans-serif`;
+  ctx.textAlign='center';ctx.textBaseline='top';
+  for(let m=lz;m<=S.room.w;m+=lz)ctx.fillText(m+'м',m*SC,3/S.zoom);
+  ctx.textAlign='right';ctx.textBaseline='middle';
+  for(let m=lz;m<=S.room.h;m+=lz)ctx.fillText(m+'м',-3/S.zoom,m*SC);
+  ctx.restore();
+
+  // walls
+  ctx.strokeStyle=S.wallColor;ctx.lineWidth=10;ctx.strokeRect(0,0,rw,rh);
+  ctx.strokeStyle=lighten(S.wallColor,.28);ctx.lineWidth=3;ctx.strokeRect(5,5,rw-10,rh-10);
+
+  // scale bar
+  const bw=SC*2,by=rh+18,bx=0;
+  ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(bx,by,bw,4);
+  ctx.fillStyle='rgba(0,0,0,.35)';ctx.font=`bold ${Math.round(9/S.zoom)}px sans-serif`;
+  ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText('2 м',bx+bw/2,by+6);
+}
+
+function drawDecor(d){
+  const w=d.w*SC,h=d.h*SC,info=DT[d.type]||DT.dance;
+  ctx.save();ctx.translate(d.x+w/2,d.y+h/2);ctx.rotate(d.rot||0);
+  ctx.fillStyle=(d.color||info.color)+'cc';ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=1.5;
+  ctx.setLineDash([5,4]);ctx.beginPath();ctx.roundRect(-w/2,-h/2,w,h,6);ctx.fill();ctx.stroke();ctx.setLineDash([]);
+  const fs=Math.max(12,Math.min(w,h)*.35);
+  ctx.font=`${fs}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(info.icon,0,h>40?-4:0);
+  if(h*S.zoom>22){
+    const lbl=d.label||info.label;
+    ctx.font=`bold ${Math.max(8,h*.12)}px sans-serif`;ctx.fillStyle='rgba(255,255,255,.6)';
+    ctx.textBaseline='bottom';ctx.fillText(lbl,0,h/2-4);
+  }
+  ctx.restore();
+}
+
+function drawTable(t){
+  const d=dims(t),chs=getChairs(t),tc=t.color||S.defTable,cc=t.chairColor||S.defChair;
+  const pendingLabels=[];
+
+  // Pass 1 — draw chairs + silhouettes
+  chs.forEach((c,i)=>{
+    const isDragSrc=dragGuest&&dragGuest.fromTable===t&&dragGuest.fromIdx===i;
+    const isDropTgt=(dragGuestTarget&&dragGuestTarget.table===t&&dragGuestTarget.idx===i)||(dragOverTarget&&dragOverTarget.table===t&&dragOverTarget.idx===i);
+    const gid=isDragSrc?null:t.seatGuests?.[i];
+    const g=gid?S.guests.find(x=>x.id===gid):null;
+    const occ=!!g,canS=!!S.selGuest&&!occ;
+    ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.a+Math.PI/2);
+    ctx.fillStyle=occ?cc:lighten(cc,.62);
+    ctx.strokeStyle=isDropTgt?'#5abd7a':isDragSrc?'#c0687a':canS?'#c0687a':occ?'rgba(0,0,0,.28)':'rgba(0,0,0,.1)';
+    ctx.lineWidth=isDropTgt?2.5:isDragSrc||canS?2:1;
+    if(!occ)ctx.setLineDash([3,2]);
+    ctx.beginPath();ctx.roundRect(-CW/2,-CD/2,CW,CD,3);ctx.fill();ctx.stroke();ctx.setLineDash([]);
+    if(occ){
+      if(g.gender&&S.zoom>=0.5){
+        const fem=g.gender==='female';
+        ctx.fillStyle=fem?'#2a0810':'#081830';
+        const hr=CW*0.26,hy=-CD*0.2;
+        const bt=hy+hr+1,bb=CD*0.38;
+        const bwt=CW*(fem?0.2:0.3),bwb=CW*(fem?0.38:0.28);
+        ctx.beginPath();ctx.arc(0,hy,hr,0,Math.PI*2);ctx.fill();
+        ctx.beginPath();ctx.moveTo(-bwt,bt);ctx.lineTo(bwt,bt);ctx.lineTo(bwb,bb);ctx.lineTo(-bwb,bb);ctx.closePath();ctx.fill();
+      }else{
+        ctx.fillStyle='rgba(255,255,255,.38)';ctx.beginPath();ctx.arc(0,0,3,0,Math.PI*2);ctx.fill();
+      }
+    }
+    ctx.restore();
+    if(S.hlGuest&&gid===S.hlGuest){
+      ctx.save();ctx.strokeStyle='#ffe040';ctx.lineWidth=2.5;ctx.globalAlpha=.85;
+      ctx.beginPath();ctx.arc(c.x,c.y,CW/2+7,0,Math.PI*2);ctx.stroke();
+      ctx.globalAlpha=1;ctx.restore();
+    }
+    if(g) pendingLabels.push({g,c});
+  });
+
+  // Pass 2 — draw table surface (covers chair edges, but not labels)
+  ctx.save();ctx.fillStyle=tc;ctx.strokeStyle='rgba(0,0,0,.2)';ctx.lineWidth=1.5;
+  ctx.shadowColor='rgba(0,0,0,.28)';ctx.shadowBlur=8;
+  const{x,y}=t;
+  if(t.shape==='round'){ctx.beginPath();ctx.arc(x,y,d.r,0,Math.PI*2);ctx.fill();ctx.stroke();}
+  else if(t.shape==='oval'){ctx.beginPath();ctx.ellipse(x,y,d.rx,d.ry,0,0,Math.PI*2);ctx.fill();ctx.stroke();}
+  else{ctx.beginPath();ctx.roundRect(x-d.w/2,y-d.h/2,d.w,d.h,6);ctx.fill();ctx.stroke();}
+  ctx.shadowBlur=0;
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  if(t.name){ctx.fillStyle='rgba(255,255,255,.88)';ctx.font='bold 11px sans-serif';ctx.fillText(t.name,x,y-5);}
+  ctx.fillStyle='rgba(255,255,255,.42)';ctx.font='9px sans-serif';ctx.fillText(t.seats+' мест',x,y+(t.name?6:0));
+  if(S.showDims){
+    let dl;
+    if(t.shape==='round')dl='⌀'+Math.round(d.r*2/SC*100)+'cm';
+    else if(t.shape==='oval')dl=Math.round(d.rx*2/SC*100)+'×'+Math.round(d.ry*2/SC*100)+'cm';
+    else dl=Math.round(d.w/SC*100)+'×'+Math.round(d.h/SC*100)+'cm';
+    ctx.fillStyle='rgba(255,210,80,.9)';ctx.font='bold 8px sans-serif';
+    ctx.fillText(dl,x,y+(t.name?17:11));
+  }
+  const si=(t.seatGuests||[]).filter(Boolean);let hc=false;
+  for(const gid of si){const g=S.guests.find(x=>x.id===gid);if(g?.conflicts?.some(cid=>si.includes(cid))){hc=true;break;}}
+  if(hc){const oy=t.shape==='round'?d.r:t.shape==='oval'?d.ry:d.h/2;ctx.font='16px sans-serif';ctx.textBaseline='bottom';ctx.fillText('⚠️',x,y-oy-6);}
+  const tside=getTableSide(t);
+  if(tside){
+    const sc=tside==='groom'?'#5a8cd8':tside==='bride'?'#d87aa8':'#9a7aaa';
+    ctx.strokeStyle=sc;ctx.lineWidth=2.5;ctx.globalAlpha=0.55;
+    if(t.shape==='round'){ctx.beginPath();ctx.arc(x,y,d.r+4,0,Math.PI*2);ctx.stroke();}
+    else if(t.shape==='oval'){ctx.beginPath();ctx.ellipse(x,y,d.rx+4,d.ry+4,0,0,Math.PI*2);ctx.stroke();}
+    else{ctx.beginPath();ctx.roundRect(x-d.w/2-4,y-d.h/2-4,d.w+8,d.h+8,9);ctx.stroke();}
+    ctx.globalAlpha=1;
+  }
+  ctx.restore();
+
+  // Pass 3 — draw guest name labels on top of everything
+  const showFull=S.zoom>=0.85;
+  ctx.font='bold 6px sans-serif';
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  for(const{g,c}of pendingLabels){
+    const parts=g.name.trim().split(/\s+/);
+    const ln1=parts[0]||'';
+    const ln2=(showFull&&parts.length>1)?parts.slice(1).join(' '):'';
+    const w1=ctx.measureText(ln1).width;
+    const w2=ln2?ctx.measureText(ln2).width:0;
+    const tw=Math.max(w1,w2)+5;
+    const th=ln2?13:8;
+    const la=c.la!==undefined?c.la:c.a;
+    const dist=c.lin?(CD/2+4):(CD/2+8+(c.la===undefined?c.sl*12:0));
+    const lx=c.x+Math.cos(la)*dist,ly=c.y+Math.sin(la)*dist;
+    ctx.fillStyle='rgba(255,252,245,.78)';
+    ctx.beginPath();ctx.roundRect(lx-tw/2,ly-th/2,tw,th,2);ctx.fill();
+    ctx.fillStyle='#1a0a04';
+    if(ln2){ctx.fillText(ln1,lx,ly-3.5);ctx.fillText(ln2,lx,ly+3.5);}
+    else ctx.fillText(ln1,lx,ly);
+  }
+}
+
+function highlightGuest(g){
+  const tbl=S.tables.find(t=>t.seatGuests?.includes(g.id));
+  if(!tbl)return;
+  const chairs=getChairs(tbl);
+  const idx=tbl.seatGuests.indexOf(g.id);
+  const ch=chairs[idx];if(!ch)return;
+  // Pan to center on chair
+  S.pan.x=cv.width/2-ch.x*S.zoom;
+  S.pan.y=cv.height/2-ch.y*S.zoom;
+  // Flash highlight
+  S.hlGuest=g.id;R();
+  if(S._hlTimer)clearTimeout(S._hlTimer);
+  S._hlTimer=setTimeout(()=>{S.hlGuest=null;S._hlTimer=null;R();},1400);
+}
+
+function drawDragGhost(){
+  const g=S.guests.find(x=>x.id===dragGuest.gid);if(!g)return;
+  const{wx,wy}=dragGuestPos;
+  const nm=g.name.split(' ')[0];
+  ctx.font='bold 12px sans-serif';
+  const tw=ctx.measureText(nm).width+18;
+  ctx.fillStyle='rgba(192,104,122,.92)';
+  ctx.beginPath();ctx.roundRect(wx-tw/2,wy-12,tw,24,12);ctx.fill();
+  ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(nm,wx,wy);
+}
+
+// --- Hit testing ---
+function wp(e){const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;return{wx:(mx-S.pan.x)/S.zoom,wy:(my-S.pan.y)/S.zoom,mx,my};}
+function rot2(wx,wy,cx,cy,rot){const dx=wx-cx,dy=wy-cy,c=Math.cos(-rot),s=Math.sin(-rot);return{rx:dx*c-dy*s,ry:dx*s+dy*c};}
+function hitTable(wx,wy){
+  for(let i=S.tables.length-1;i>=0;i--){
+    const t=S.tables[i],d=dims(t),{rx,ry}=rot2(wx,wy,t.x,t.y,t.rot||0);
+    if(t.shape==='round'&&rx*rx+ry*ry<=d.r*d.r)return t;
+    if(t.shape==='oval'&&(rx/d.rx)**2+(ry/d.ry)**2<=1)return t;
+    if((t.shape==='rect'||t.shape==='square')&&Math.abs(rx)<=d.w/2&&Math.abs(ry)<=d.h/2)return t;
+  }return null;
+}
+function hitDecor(wx,wy){
+  for(let i=S.decors.length-1;i>=0;i--){
+    const d=S.decors[i],w=d.w*SC,h=d.h*SC;
+    const{rx,ry}=rot2(wx,wy,d.x+w/2,d.y+h/2,d.rot||0);
+    if(Math.abs(rx)<=w/2&&Math.abs(ry)<=h/2)return d;
+  }return null;
+}
+function hitChair(wx,wy){
+  for(let i=S.tables.length-1;i>=0;i--){
+    const t=S.tables[i],chs=getChairs(t);
+    for(let j=0;j<chs.length;j++){const c=chs[j];if(Math.abs(wx-c.x)<=CW/2+5&&Math.abs(wy-c.y)<=CD/2+5)return{table:t,idx:j};}
+  }return null;
+}
+
+// --- Pointer ---
+let linkMode=null,linkFirst=null; // 'couple' | 'conflict'
+let guestFilter='',guestFilterMode='all',guestFilterSide=null,guestFilterGroup=null;
+let dragGuest=null,dragGuestPos=null,dragGuestTarget=null,dragOverTarget=null;
+let newGuestSide=null,newGuestGroup=null,newGuestGender=null;
+let mdPos=null,dragged=false,ltouches=0,ltd=0;
+function onDown(wx,wy,mx,my){
+  if(document.querySelector('.ov.on'))return;
+  closeAll();mdPos={mx,my};dragged=false;
+  if(S.selGuest){const ch=hitChair(wx,wy);if(ch){seatGuest(ch);return;}}
+  const ch=hitChair(wx,wy);
+  if(ch&&ch.table.seatGuests?.[ch.idx]){
+    dragGuest={gid:ch.table.seatGuests[ch.idx],fromTable:ch.table,fromIdx:ch.idx};
+    dragGuestPos={wx,wy};cv.style.cursor='grabbing';return;
+  }
+  const tbl=hitTable(wx,wy);
+  if(tbl){S.drag=tbl;S.dragType='table';S.dragOff={x:wx-tbl.x,y:wy-tbl.y};return;}
+  const dec=hitDecor(wx,wy);
+  if(dec){S.drag=dec;S.dragType='decor';S.dragOff={x:wx-dec.x,y:wy-dec.y};return;}
+  S.panning=true;S.panSt={mx,my};S.panOr={...S.pan};
+}
+function onMove(wx,wy,mx,my){
+  if(mdPos&&Math.hypot(mx-mdPos.mx,my-mdPos.my)>5)dragged=true;
+  if(dragGuest){dragGuestPos={wx,wy};dragGuestTarget=hitChair(wx,wy)||null;R();return;}
+  if(S.drag){S.drag.x=wx-S.dragOff.x;S.drag.y=wy-S.dragOff.y;R();}
+  else if(S.panning){S.pan.x=S.panOr.x+(mx-S.panSt.mx);S.pan.y=S.panOr.y+(my-S.panSt.my);R();}
+}
+function onUp(wx,wy,mx,my){
+  const wd=dragged;
+  const draggedItem=S.drag;
+  const draggedType=S.dragType;
+  S.drag=null;S.dragType=null;S.panning=false;
+  if(dragGuest){
+    const dg=dragGuest;
+    dragGuest=null;dragGuestPos=null;dragGuestTarget=null;cv.style.cursor='';
+    if(wd){
+      const ch=hitChair(wx,wy);
+      if(ch){
+        if(!ch.table.seatGuests)ch.table.seatGuests=Array(ch.table.seats).fill(null);
+        const tgt=ch.table.seatGuests[ch.idx];
+        if(tgt&&tgt!==dg.gid){dg.fromTable.seatGuests[dg.fromIdx]=tgt;}
+        else{dg.fromTable.seatGuests[dg.fromIdx]=null;}
+        ch.table.seatGuests[ch.idx]=dg.gid;
+        rebuildGuests();R();saveState();
+      }else R();
+    }else{openCpop({table:dg.fromTable,idx:dg.fromIdx},mx,my);}
+    mdPos=null;return;
+  }
+  if(!wd){
+    const ch=hitChair(wx,wy);
+    if(ch){
+      if(S.selGuest)seatGuest(ch);
+      else{const gid=ch.table.seatGuests?.[ch.idx];if(gid)openCpop(ch,mx,my);}
+    }else if(!hitTable(wx,wy)&&!hitDecor(wx,wy)&&S.selGuest)selectGuest(null);
+  }else if(draggedItem&&(draggedType==='table'||draggedType==='decor')){saveState();}
+  mdPos=null;
+}
+
+cv.addEventListener('mousedown',e=>{if(e.button===2)return;const p=wp(e);onDown(p.wx,p.wy,p.mx,p.my);});
+cv.addEventListener('mousemove',e=>{
+  const p=wp(e);
+  if(S.drag||S.panning||dragGuest){onMove(p.wx,p.wy,p.mx,p.my);}
+  else{const ch=hitChair(p.wx,p.wy);cv.style.cursor=(ch&&ch.table.seatGuests?.[ch.idx])?'grab':'';}
+});
+cv.addEventListener('mouseup',e=>{const p=wp(e);onUp(p.wx,p.wy,p.mx,p.my);});
+cv.addEventListener('dragover',e=>{
+  e.preventDefault();const p=wp(e);
+  dragOverTarget=hitChair(p.wx,p.wy)||null;R();
+});
+cv.addEventListener('dragleave',()=>{dragOverTarget=null;R();});
+cv.addEventListener('drop',e=>{
+  e.preventDefault();
+  const gid=+e.dataTransfer.getData('text/plain');
+  const g=S.guests.find(x=>x.id===gid);
+  const ch=dragOverTarget;dragOverTarget=null;
+  if(!g||!ch){R();return;}
+  if(!ch.table.seatGuests)ch.table.seatGuests=Array(ch.table.seats).fill(null);
+  if(ch.table.seatGuests[ch.idx]){R();return;}
+  S.tables.forEach(t=>{if(t.seatGuests)t.seatGuests=t.seatGuests.map(x=>x===gid?null:x);});
+  ch.table.seatGuests[ch.idx]=gid;
+  rebuildGuests();R();saveState();
+});
+cv.addEventListener('wheel',e=>{
+  e.preventDefault();const r=cv.getBoundingClientRect(),cx=e.clientX-r.left,cy=e.clientY-r.top;
+  const nz=Math.max(.12,Math.min(4,S.zoom*(e.deltaY>0?.88:1.14)));
+  S.pan.x=cx-(cx-S.pan.x)*(nz/S.zoom);S.pan.y=cy-(cy-S.pan.y)*(nz/S.zoom);S.zoom=nz;R();
+},{passive:false});
+cv.addEventListener('contextmenu',e=>{
+  e.preventDefault();const p=wp(e);
+  const tbl=hitTable(p.wx,p.wy),dec=hitDecor(p.wx,p.wy);
+  if(tbl){S.ctxItem=tbl;S.ctxType='table';$('cmChairBtn').style.display='block';$('cmAddChairBtn').style.display='block';$('cmRemoveChairBtn').style.display='block';showCm(p.mx,p.my);}
+  else if(dec){S.ctxItem=dec;S.ctxType='decor';$('cmChairBtn').style.display='none';$('cmAddChairBtn').style.display='none';$('cmRemoveChairBtn').style.display='none';showCm(p.mx,p.my);}
+});
+cv.addEventListener('touchstart',e=>{
+  e.preventDefault();ltouches=e.touches.length;
+  if(e.touches.length===1){const t=e.touches[0],r=cv.getBoundingClientRect(),mx=t.clientX-r.left,my=t.clientY-r.top;onDown((mx-S.pan.x)/S.zoom,(my-S.pan.y)/S.zoom,mx,my);}
+  else if(e.touches.length===2){S.drag=null;S.panning=false;dragGuest=null;dragGuestPos=null;dragGuestTarget=null;cv.style.cursor='';ltd=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);}
+},{passive:false});
+cv.addEventListener('touchmove',e=>{
+  e.preventDefault();const r=cv.getBoundingClientRect();
+  if(e.touches.length===1){const t=e.touches[0],mx=t.clientX-r.left,my=t.clientY-r.top;onMove((mx-S.pan.x)/S.zoom,(my-S.pan.y)/S.zoom,mx,my);}
+  else if(e.touches.length===2){
+    const dx=e.touches[0].clientX-e.touches[1].clientX,dy=e.touches[0].clientY-e.touches[1].clientY,dist=Math.hypot(dx,dy);
+    const cx=(e.touches[0].clientX+e.touches[1].clientX)/2-r.left,cy=(e.touches[0].clientY+e.touches[1].clientY)/2-r.top;
+    const nz=Math.max(.12,Math.min(4,S.zoom*(dist/ltd)));
+    S.pan.x=cx-(cx-S.pan.x)*(nz/S.zoom);S.pan.y=cy-(cy-S.pan.y)*(nz/S.zoom);S.zoom=nz;ltd=dist;R();
+  }
+},{passive:false});
+cv.addEventListener('touchend',e=>{
+  e.preventDefault();
+  if(ltouches===1){const t=e.changedTouches[0],r=cv.getBoundingClientRect(),mx=t.clientX-r.left,my=t.clientY-r.top;onUp((mx-S.pan.x)/S.zoom,(my-S.pan.y)/S.zoom,mx,my);}
+  S.drag=null;S.panning=false;mdPos=null;
+},{passive:false});
+
+// --- Guest logic ---
+function selectGuest(g){
+  S.selGuest=g;
+  document.querySelectorAll('.gitem').forEach(el=>el.classList.remove('sel'));
+  if(g){
+    document.getElementById('g'+g.id)?.classList.add('sel');
+    const partner=g.partnerId?S.guests.find(x=>x.id===g.partnerId):null;
+    if(partner&&!partner.seated){
+      document.getElementById('g'+partner.id)?.classList.add('sel');
+      $('hint').textContent='Нажмите на стул → «'+g.name.split(' ')[0]+'» + «'+partner.name.split(' ')[0]+'» (пара)';
+    }else{
+      $('hint').textContent='Нажмите на стул → «'+g.name.split(' ')[0]+'»';
+    }
+    $('hint').style.display='block';
+  }else $('hint').style.display='none';
+  R();
+}
+function seatGuest(hit){
+  const{table,idx}=hit;
+  if(!table.seatGuests)table.seatGuests=Array(table.seats).fill(null);
+  S.tables.forEach(t=>{if(t.seatGuests)t.seatGuests=t.seatGuests.map(g=>g===S.selGuest.id?null:g);});
+  table.seatGuests[idx]=S.selGuest.id;
+  // Auto-seat partner at nearest free adjacent chair on the same table
+  const partner=S.selGuest.partnerId?S.guests.find(x=>x.id===S.selGuest.partnerId):null;
+  if(partner&&!S.tables.some(t=>t.seatGuests?.includes(partner.id))){
+    const n=table.seats;let pi=-1;
+    for(let d=1;d<n&&pi<0;d++){for(const di of[d,-d]){const c=((idx+di)%n+n)%n;if(!table.seatGuests[c]){pi=c;break;}}}
+    if(pi>=0){S.tables.forEach(t=>{if(t.seatGuests)t.seatGuests=t.seatGuests.map(g=>g===partner.id?null:g);});table.seatGuests[pi]=partner.id;}
+  }
+  selectGuest(null);rebuildGuests();R();saveState();
+}
+function freeChair(){
+  if(!S.ctxSeat)return;
+  const{table,idx}=S.ctxSeat;
+  closeCpop();
+  if(table.seatGuests)table.seatGuests[idx]=null;
+  rebuildGuests();R();saveState();
+}
+function toggleEdit(e){
+  e.stopPropagation();
+  if(linkMode){linkMode=null;linkFirst=null;$('cbtn').classList.remove('lnk-active');$('xbtn').classList.remove('conf-active');$('hint').style.display='none';}
+  S.editGuests=!S.editGuests;
+  $('ebtn').classList.toggle('on',S.editGuests);rebuildGuests();
+}
+function deleteGuest(g,e){
+  e.stopPropagation();
+  S.tables.forEach(t=>{if(t.seatGuests)t.seatGuests=t.seatGuests.map(id=>id===g.id?null:id);});
+  S.guests=S.guests.filter(x=>x.id!==g.id);
+  if(S.selGuest===g)selectGuest(null);
+  rebuildGuests();R();saveState();
+}
+function rebuildGuests(){
+  const seated=new Set();
+  S.tables.forEach(t=>t.seatGuests?.forEach(g=>{if(g)seated.add(g);}));
+  S.guests.forEach(g=>g.seated=seated.has(g.id));
+  const tot=S.guests.length,don=S.guests.filter(g=>g.seated).length;
+  $('gcnt').textContent=tot?`${don}/${tot}`:'';
+  updateStats();
+  const pl=$('glist');
+  pl.innerHTML='';
+  rebuildGGroupFilter();
+  const q=(guestFilter||'').trim().toLowerCase();
+  const filtered=S.guests.filter(g=>{
+    if(q&&!g.name.toLowerCase().includes(q))return false;
+    if(guestFilterMode==='seated'&&!g.seated)return false;
+    if(guestFilterMode==='unseated'&&g.seated)return false;
+    if(guestFilterSide&&(g.side||null)!==guestFilterSide)return false;
+    if(guestFilterGroup!==null&&(g.group||null)!==guestFilterGroup)return false;
+    return true;
+  });
+  if(!filtered.length){
+    const em=document.createElement('div');em.className='gempty';
+    em.textContent=q?'Нет совпадений':'Нет гостей';pl.appendChild(em);return;
+  }
+  const ORDER_SIDES=['groom','bride',null];
+  const ORDER_GROUPS=['family_close','family_distant','family_mom','family_dad','friends','colleagues',...(S.customGroups||[]).map(g=>`custom_${g.id}`),null];
+  for(const side of ORDER_SIDES){
+    const sg=filtered.filter(g=>(g.side||null)===side);
+    if(!sg.length)continue;
+    if(side&&!guestFilterSide){
+      const si=SIDES[side];
+      const hdr=document.createElement('div');
+      hdr.className='glist-hdr';hdr.style.color=si.color;
+      hdr.innerHTML=`<span>${si.icon} ${si.label}</span><div class="glist-hdr-line"></div>`;
+      pl.appendChild(hdr);
+    }
+    for(const grp of ORDER_GROUPS){
+      const gg=sg.filter(g=>(g.group||null)===grp);
+      if(!gg.length)continue;
+      if(grp&&!guestFilterGroup){
+        let icon='🏷',label=grp;
+        if(GROUPS[grp]){icon=GROUPS[grp].icon;label=GROUPS[grp].label;}
+        else if(grp.startsWith('custom_')){const cg=(S.customGroups||[]).find(x=>x.id===+grp.slice(7));if(cg)label=cg.label;}
+        const sh=document.createElement('div');
+        sh.className='glist-subhdr';sh.textContent=icon+' '+label;
+        pl.appendChild(sh);
+      }
+      gg.forEach(g=>pl.appendChild(makeGuestEl(g)));
+    }
+  }
+}
+
+function makeGuestEl(g){
+  const d=document.createElement('div');
+  d.className='gitem'+(g.seated?' done':'')+(S.editGuests?' edit':'')+(S.selGuest===g?' sel':'')+(linkFirst===g?' lnk-first':'');
+  d.id='g'+g.id;
+  const init=g.name.split(' ').map(w=>w[0]||'').join('').slice(0,2).toUpperCase();
+  const hue=g.name.split('').reduce((a,c)=>a+c.charCodeAt(0),0)%360;
+  const si=g.side?SIDES[g.side]:null;
+  const pip=si?`<div class="side-pip" style="background:${si.color}"></div>`:'';
+  const cpb=g.partnerId?`<div class="gcb gcb-couple" title="Пара">💕</div>`:'';
+  const cfb=(g.conflicts?.length)?`<div class="gcb gcb-conflict" title="Конфликт">⚡</div>`:'';
+  let statusText='Без места';
+  if(g.seated){const tbl=S.tables.find(t=>t.seatGuests?.includes(g.id));statusText=tbl?(tbl.name||'Стол'):'За столом';}
+  if(!g.seated){d.setAttribute('draggable','true');d.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',String(g.id));e.dataTransfer.effectAllowed='move';});}
+  const seatIcon=g.seated?'📍':'';
+  const siTag=si?`<span class="gtag gtag-side" style="color:${si.color};border-color:${si.color}40;background:${si.color}15">${si.icon} ${si.label}</span>`:'';
+  let grpTag='';
+  if(g.group){
+    let gi='🏷',gl='';
+    if(GROUPS[g.group]){gi=GROUPS[g.group].icon;gl=GROUPS[g.group].label;}
+    else if(g.group.startsWith('custom_')){const cg=(S.customGroups||[]).find(x=>`custom_${x.id}`===g.group);if(cg)gl=cg.label;}
+    if(gl)grpTag=`<span class="gtag gtag-grp">${gi} ${gl}</span>`;
+  }
+  const statusTag=`<span class="gitem-status">${seatIcon} ${statusText}</span>`;
+  d.innerHTML=
+    `<div class="gav-sm" style="background:hsl(${hue},35%,27%);border-color:${g.seated?'#3a8a5a':('hsl('+hue+',40%,42%)')}">${init}${pip}${cpb}${cfb}</div>`+
+    `<div class="gitem-info"><div class="gitem-name">${g.name}</div><div class="gitem-meta">${siTag}${grpTag}${statusTag}</div></div>`+
+    `<button class="gedit" title="Редактировать">✏</button>`+
+    `<button class="gdel">✕</button>`;
+  d.querySelector('.gdel').addEventListener('click',e=>deleteGuest(g,e));
+  d.querySelector('.gedit').addEventListener('click',e=>openEditGuest(g,e));
+  const cpbEl=d.querySelector('.gcb-couple');
+  if(cpbEl)cpbEl.addEventListener('click',e=>{e.stopPropagation();if(S.editGuests)unlinkCouple(g,e);});
+  const cfbEl=d.querySelector('.gcb-conflict');
+  if(cfbEl)cfbEl.addEventListener('click',e=>{e.stopPropagation();if(S.editGuests)clearConflicts(g,e);});
+  d.addEventListener('click',()=>{
+    if(linkMode){doLink(g);return;}
+    if(S.editGuests)return;
+    if(!g.seated){selectGuest(S.selGuest===g?null:g);}
+    else{
+      const tbl=S.tables.find(t=>t.seatGuests?.includes(g.id));
+      if(tbl){
+        const i=tbl.seatGuests.indexOf(g.id);
+        S.ctxSeat={table:tbl,idx:i};
+        highlightGuest(g);
+        const el=document.getElementById('g'+g.id);
+        if(el){const r2=el.getBoundingClientRect();openCpop({table:tbl,idx:i},r2.right,r2.top);}
+      }
+    }
+  });
+  return d;
+}
+function openAddGuest(){
+  $('gov').classList.add('on');$('gnames').value='';
+  newGuestSide=null;newGuestGroup=null;newGuestGender=null;
+  $('gov').querySelectorAll('.pick-btn').forEach(b=>b.classList.remove('sel'));
+  $('gs-none').classList.add('sel');$('gs-gender-none').classList.add('sel');
+  $('gov').querySelectorAll('.pick-btn-g').forEach((b,i)=>{b.classList.toggle('sel',i===0);});
+  rebuildCustomGroupPicker();
+  setTimeout(()=>$('gnames').focus(),80);
+}
+function saveGuests(){
+  $('gnames').value.split('\n').map(s=>s.trim()).filter(Boolean).forEach(name=>
+    S.guests.push({id:S.ngid++,name,seated:false,side:newGuestSide,group:newGuestGroup,gender:newGuestGender,partnerId:null,conflicts:[]}));
+  $('gov').classList.remove('on');rebuildGuests();saveState();
+}
+
+// --- Edit single guest ---
+let editingGuest=null,editGuestSide=null,editGuestGroup=null,editGuestGender=null;
+
+function openEditGuest(g,e){
+  e.stopPropagation();
+  editingGuest=g;editGuestSide=g.side||null;editGuestGroup=g.group||null;editGuestGender=g.gender||null;
+  $('ge-name').value=g.name;
+  $('ge-sides').querySelectorAll('.pick-btn').forEach(b=>b.classList.remove('sel'));
+  $(g.side?`ges-${g.side}`:'ges-none')?.classList.add('sel');
+  $('ge-genders').querySelectorAll('.pick-btn').forEach(b=>b.classList.remove('sel'));
+  $(g.gender?`geg-${g.gender}`:'geg-none')?.classList.add('sel');
+  rebuildGEGroupPicker();
+  $('geov').classList.add('on');
+  setTimeout(()=>$('ge-name').focus(),80);
+}
+function pickGESide(v,el){
+  editGuestSide=v;
+  $('ge-sides').querySelectorAll('.pick-btn').forEach(b=>b.classList.remove('sel'));el.classList.add('sel');
+}
+function pickGEGroup(v,el){
+  editGuestGroup=v;
+  $('geov').querySelectorAll('.pick-btn-g').forEach(b=>b.classList.remove('sel'));el.classList.add('sel');
+}
+function rebuildGEGroupPicker(){
+  const grid=$('ge-groups');
+  // Reset static buttons
+  grid.querySelectorAll('.pick-btn-g').forEach(b=>b.classList.toggle('sel',b.getAttribute('data-grp')===(editGuestGroup||'')));
+  // Rebuild custom group buttons
+  const cglist=$('ge-cg-list');cglist.innerHTML='';
+  (S.customGroups||[]).forEach(cg=>{
+    const k=`custom_${cg.id}`;
+    const btn=document.createElement('button');
+    btn.className='pick-btn-g'+(editGuestGroup===k?' sel':'');
+    btn.textContent=`🏷 ${cg.label}`;
+    btn.onclick=e=>{editGuestGroup=k;$('geov').querySelectorAll('.pick-btn-g').forEach(b=>b.classList.remove('sel'));btn.classList.add('sel');};
+    cglist.appendChild(btn);
+  });
+}
+function saveGuestEdit(){
+  if(!editingGuest)return;
+  const name=$('ge-name').value.trim();if(!name)return;
+  editingGuest.name=name;editingGuest.side=editGuestSide;editingGuest.group=editGuestGroup;editingGuest.gender=editGuestGender;
+  $('geov').classList.remove('on');editingGuest=null;
+  rebuildGuests();R();saveState();
+}
+$('ge-name').addEventListener('keydown',e=>{if(e.key==='Enter')saveGuestEdit();if(e.key==='Escape')$('geov').classList.remove('on');});
+
+// --- Table modal ---
+function openAddTable(){$('tov').classList.add('on');$('mName').value='Стол '+S.nid;}
+function pickShape(s,el){S.newShape=s;document.querySelectorAll('.sb').forEach(b=>b.classList.remove('sel'));el.classList.add('sel');}
+function addTable(){
+  const seats=+$('mSeats').value,name=$('mName').value.trim();
+  const cx=S.room.w*SC/2,cy=S.room.h*SC/2;
+  S.tables.push({id:S.nid++,x:cx+(Math.random()-.5)*SC*3,y:cy+(Math.random()-.5)*SC*2,shape:S.newShape,seats,sizeSeats:seats,name,rot:0,color:S.defTable,chairColor:S.defChair,seatGuests:Array(seats).fill(null)});
+  $('tov').classList.remove('on');R();saveState();
+}
+
+// --- Decor modal ---
+function openAddDecor(){
+  $('dov').classList.add('on');
+  const dt=$('dtypes');dt.innerHTML='';
+  Object.entries(DT).forEach(([k,v])=>{
+    const d=document.createElement('div');d.className='dt'+(S.newDecor===k?' sel':'');
+    d.innerHTML=`${v.icon}<span>${v.label}</span>`;
+    d.onclick=()=>{S.newDecor=k;$('dW').value=v.dw;$('dH').value=v.dh;$('dName').placeholder=v.label;document.querySelectorAll('.dt').forEach(x=>x.classList.remove('sel'));d.classList.add('sel');};
+    dt.appendChild(d);
+  });
+  const info=DT[S.newDecor];$('dW').value=info.dw;$('dH').value=info.dh;$('dName').placeholder=info.label;
+}
+function addDecor(){
+  const type=S.newDecor,info=DT[type];
+  const w=parseFloat($('dW').value)||info.dw,h=parseFloat($('dH').value)||info.dh;
+  const x=S.room.w*SC/2-w*SC/2+(Math.random()-.5)*SC*2;
+  const y=S.room.h*SC/2-h*SC/2+(Math.random()-.5)*SC*2;
+  S.decors.push({id:S.ndid++,type,x,y,w,h,rot:0,label:$('dName').value.trim(),color:info.color});
+  $('dov').classList.remove('on');R();saveState();
+}
+
+// --- Room modal ---
+function openRoom(){$('rov').classList.add('on');$('rW').value=S.room.w;$('rH').value=S.room.h;}
+function saveRoom(){S.room.w=Math.max(5,+$('rW').value||12);S.room.h=Math.max(5,+$('rH').value||10);$('rov').classList.remove('on');resetView();saveState();}
+
+// --- Rename ---
+function cmRename(){
+  closeCm();
+  setTimeout(()=>{
+    $('rlbl').textContent=S.ctxType==='table'?'Название стола':'Название элемента';
+    $('rin').value=(S.ctxType==='table'?S.ctxItem.name:S.ctxItem.label)||'';
+    const p=$('rpop');p.style.display='block';
+    p.style.left=Math.max(8,window.innerWidth/2-110)+'px';
+    p.style.top=Math.max(55,window.innerHeight/3)+'px';
+    $('rin').focus();$('rin').select();
+  },60);
+}
+function saveRename(){
+  if(S.ctxItem){const v=$('rin').value.trim();S.ctxType==='table'?S.ctxItem.name=v:S.ctxItem.label=v;}
+  closeRename();R();saveState();
+}
+function closeRename(){$('rpop').style.display='none';}
+$('rin').addEventListener('keydown',e=>{if(e.key==='Enter')saveRename();if(e.key==='Escape')closeRename();});
+
+// --- Chair popup ---
+function openCpop(hit,mx,my){
+  S.ctxSeat=hit;const gid=hit.table.seatGuests?.[hit.idx];const g=S.guests.find(x=>x.id===gid);
+  $('cpname').textContent=g?g.name:'Место занято';
+  const p=$('cpop');p.style.display='block';
+  p.style.left=Math.min(mx,window.innerWidth-175)+'px';p.style.top=Math.max(10,Math.min(my,window.innerHeight-110))+'px';
+}
+function closeCpop(){$('cpop').style.display='none';S.ctxSeat=null;}
+
+// --- Context menu ---
+function showCm(x,y){const m=$('cm');m.style.display='block';m.style.left=Math.min(x,window.innerWidth-185)+'px';m.style.top=Math.min(y,window.innerHeight-190)+'px';}
+function closeCm(){$('cm').style.display='none';}
+function rotItem(deg){if(S.ctxItem){S.ctxItem.rot=(S.ctxItem.rot||0)+deg*Math.PI/180;R();saveState();}}
+function cmColor(){closeCm();const i=document.createElement('input');i.type='color';i.value=S.ctxItem.color||(DT[S.ctxItem.type]?.color)||S.defTable;i.oninput=()=>{S.ctxItem.color=i.value;R();saveState();};i.click();}
+function cmChairColor(){if(S.ctxType!=='table')return;closeCm();const i=document.createElement('input');i.type='color';i.value=S.ctxItem.chairColor||S.defChair;i.oninput=()=>{S.ctxItem.chairColor=i.value;R();saveState();};i.click();}
+function cmDelete(){
+  closeCm();
+  if(S.ctxType==='table'){S.ctxItem.seatGuests?.forEach(gid=>{if(gid){const g=S.guests.find(x=>x.id===gid);if(g)g.seated=false;}});S.tables=S.tables.filter(t=>t!==S.ctxItem);}
+  else S.decors=S.decors.filter(d=>d!==S.ctxItem);
+  rebuildGuests();R();saveState();
+}
+function cmAddChair(){
+  if(S.ctxType!=='table')return;closeCm();
+  if(!S.ctxItem.sizeSeats)S.ctxItem.sizeSeats=S.ctxItem.seats; // lock physical size before first add
+  S.ctxItem.seats++;
+  if(!S.ctxItem.seatGuests)S.ctxItem.seatGuests=Array(S.ctxItem.seats).fill(null);
+  else S.ctxItem.seatGuests.push(null);
+  R();saveState();
+}
+function cmRemoveChair(){
+  if(S.ctxType!=='table')return;closeCm();
+  if(!S.ctxItem.sizeSeats)S.ctxItem.sizeSeats=S.ctxItem.seats;
+  const minS=(S.ctxItem.shape==='rect'||S.ctxItem.shape==='square')?4:3;
+  if(S.ctxItem.seats<=minS)return;
+  const lastGid=S.ctxItem.seatGuests?.[S.ctxItem.seats-1];
+  if(lastGid){const g=S.guests.find(x=>x.id===lastGid);if(g)g.seated=false;}
+  S.ctxItem.seats--;
+  if(S.ctxItem.seatGuests)S.ctxItem.seatGuests=S.ctxItem.seatGuests.slice(0,S.ctxItem.seats);
+  rebuildGuests();R();saveState();
+}
+
+function captureFullRoom(){
+  const pad=40,rw=S.room.w*SC,rh=S.room.h*SC;
+  const scale=Math.min(1400/(rw+pad*2),900/(rh+pad*2),2);
+  const savedW=cv.width,savedH=cv.height,savedPan={...S.pan},savedZoom=S.zoom;
+  cv.width=Math.round((rw+pad*2)*scale);
+  cv.height=Math.round((rh+pad*2)*scale);
+  S.pan={x:pad*scale,y:pad*scale};S.zoom=scale;
+  R();
+  const img=cv.toDataURL('image/png');
+  cv.width=savedW;cv.height=savedH;S.pan=savedPan;S.zoom=savedZoom;
+  R();
+  return img;
+}
+
+function openPrint(){
+  const img=captureFullRoom();
+  const seatedSet=new Set();
+  S.tables.forEach(t=>t.seatGuests?.forEach(id=>{if(id)seatedSet.add(id);}));
+
+  // stats
+  const tot=S.guests.length,sea=[...seatedSet].length;
+  const gt=S.guests.filter(g=>g.side==='groom').length,gs=S.guests.filter(g=>g.side==='groom'&&seatedSet.has(g.id)).length;
+  const bt=S.guests.filter(g=>g.side==='bride').length,bs=S.guests.filter(g=>g.side==='bride'&&seatedSet.has(g.id)).length;
+  const sideLabel=s=>s==='groom'?'💍 Жених':s==='bride'?'💐 Невеста':'⚭ Смешанный';
+  const sideBorder=s=>s==='groom'?'#5a8cd8':s==='bride'?'#d87aa8':'#9a7aaa';
+
+  let tblHtml='';
+  S.tables.forEach(t=>{
+    const ts=getTableSide(t);
+    const brd=ts?`border-left:3px solid ${sideBorder(ts)}`:'';
+    const sideTag=ts?`<span style="font-size:10px;opacity:.6;margin-left:5px">${sideLabel(ts)}</span>`:'';
+    const rows=(t.seatGuests||[]).map((gid,i)=>{
+      if(!gid)return'';
+      const g=S.guests.find(x=>x.id===gid);
+      if(!g)return'';
+      const sc=g.side==='groom'?'#5a8cd8':g.side==='bride'?'#d87aa8':'';
+      const dot=sc?`<span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:${sc};margin-right:4px;vertical-align:middle"></span>`:'';
+      return`<div>${i+1}. ${dot}${g.name}</div>`;
+    }).join('');
+    const cnt=(t.seatGuests||[]).filter(Boolean).length;
+    tblHtml+=`<div class="tb" style="${brd}"><div class="tbn">${t.name||'Стол'} <span class="tbc">${cnt}/${t.seats}</span>${sideTag}</div><div class="tbg">${rows||'<em>нет гостей</em>'}</div></div>`;
+  });
+  const unst=S.guests.filter(g=>!seatedSet.has(g.id));
+  if(unst.length)tblHtml+=`<div class="tb unst"><div class="tbn">Без места <span class="tbc">${unst.length}</span></div><div class="tbg">${unst.map((g,i)=>`<div>${i+1}. ${g.name}</div>`).join('')}</div></div>`;
+
+  const statsHtml=`<div class="statsbar">
+    <div class="sc"><div class="sv">${tot}</div><div class="sl">Всего</div></div>
+    <div class="sc ok"><div class="sv">${sea}</div><div class="sl">Рассажено</div></div>
+    <div class="sc"><div class="sv">${tot-sea}</div><div class="sl">Без места</div></div>
+    ${gt?`<div class="sc gr"><div class="sv">${gs}/${gt}</div><div class="sl">💍 Жених</div></div>`:''}
+    ${bt?`<div class="sc br"><div class="sv">${bs}/${bt}</div><div class="sl">💐 Невеста</div></div>`:''}
+  </div>`;
+
+  const html=`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Рассадка гостей</title><style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{font-family:'Segoe UI',sans-serif;color:#2a1a0a;padding:20px;background:#fffdf8}
+    h1{font-size:18px;text-align:center;margin-bottom:14px;color:#5a3010;font-weight:700}
+    .plan{width:100%;max-height:340px;object-fit:contain;border:1px solid #ddd;border-radius:8px;margin-bottom:14px;display:block}
+    h2{font-size:12px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px;color:#7a5030;border-bottom:1px solid #e0c8a0;padding-bottom:4px}
+    .statsbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;background:#fff8ee;border:1px solid #e0c8a0;border-radius:8px;padding:10px 14px}
+    .sc{text-align:center;min-width:70px}
+    .sv{font-size:20px;font-weight:700;color:#5a3010}
+    .sl{font-size:10px;opacity:.6;margin-top:2px}
+    .sc.ok .sv{color:#3a8a5a}
+    .sc.gr .sv{color:#4a6aaa}
+    .sc.br .sv{color:#a05070}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:10px}
+    .tb{background:#fff8ee;border:1px solid #e0c8a0;border-radius:8px;padding:10px;break-inside:avoid}
+    .tb.unst{background:#fff4ee;border-color:#f0b080}
+    .tbn{font-weight:700;font-size:12px;margin-bottom:6px;color:#5a3010;display:flex;align-items:center;flex-wrap:wrap;gap:2px}
+    .tbc{font-weight:400;font-size:11px;opacity:.55}
+    .tbg div{font-size:11px;padding:1px 0;color:#333;line-height:1.5}
+    .tbg em{font-size:11px;opacity:.45}
+    @media print{body{padding:10px}.plan{max-height:260px}.grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:7px}}
+  </style></head><body>
+  <h1>&#127800; Рассадка гостей</h1>
+  <img class="plan" src="${img}">
+  ${statsHtml}
+  <h2>Размещение по столам</h2>
+  <div class="grid">${tblHtml}</div>
+  </body></html>`;
+  const blob=new Blob([html],{type:'text/html;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  window.open(url,'_blank');
+}
+
+function closeAll(){closeCm();closeCpop();}
+document.addEventListener('click',e=>{
+  if(!$('cm').contains(e.target)&&e.target!==cv)closeCm();
+  if(!$('cpop').contains(e.target)&&e.target!==cv)closeCpop();
+});
+
+function toggleGSide(){$('gside').classList.toggle('closed');$('gsbtn').classList.toggle('on',$('gside').classList.contains('closed'));resize();}
+function setGFilter(mode,el){guestFilterMode=mode;$('gf-status').querySelectorAll('.gfbtn').forEach(b=>b.classList.remove('sel'));el.classList.add('sel');rebuildGuests();}
+function setGSideFilter(side,el){guestFilterSide=side;$('gf-side').querySelectorAll('.gfbtn').forEach(b=>b.classList.remove('sel'));el.classList.add('sel');rebuildGuests();}
+function rebuildGGroupFilter(){
+  const cont=$('gf-grp');if(!cont)return;
+  const cur=guestFilterGroup;
+  cont.innerHTML='';
+  const mk=(key,icon,label)=>{
+    const btn=document.createElement('button');
+    btn.className='gfbtn'+(cur===key?' sel':'');
+    btn.textContent=(icon?icon+' ':'')+label;
+    btn.onclick=()=>{guestFilterGroup=key;cont.querySelectorAll('.gfbtn').forEach(b=>b.classList.remove('sel'));btn.classList.add('sel');rebuildGuests();};
+    cont.appendChild(btn);
+  };
+  mk(null,'','Все');
+  Object.entries(GROUPS).forEach(([k,v])=>{if(S.guests.some(g=>(g.group||null)===k))mk(k,v.icon,v.label);});
+  (S.customGroups||[]).forEach(cg=>{const k=`custom_${cg.id}`;if(S.guests.some(g=>(g.group||null)===k))mk(k,'🏷',cg.label);});
+}
+function getSaveState(){
+  return {
+    tables:S.tables,
+    guests:S.guests,
+    decors:S.decors,
+    customGroups:S.customGroups,
+    room:S.room,
+    floorColor:S.floorColor,
+    wallColor:S.wallColor,
+    defTable:S.defTable,
+    defChair:S.defChair,
+    pan:S.pan,
+    zoom:S.zoom,
+    nid:S.nid,
+    ngid:S.ngid,
+    ndid:S.ndid,
+    ncgid:S.ncgid,
+    tsizes:S.tsizes,
+    showDims:S.showDims
+  };
+}
+async function saveState(){
+  try{
+    await fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(getSaveState())});
+  } catch(e){console.warn('Save failed',e);}
+}
+async function loadState(){
+  try{
+    const res=await fetch('/api/state');
+    if(!res.ok) return false;
+    const json=await res.json();
+    if(json.state){applyState(json.state);return true;}
+  } catch(e){console.warn('Failed to load saved state',e);}
+  return false;
+}
+function applyState(state){
+  if(!state) return;
+  S.tables = state.tables || S.tables;
+  S.guests = state.guests || S.guests;
+  S.decors = state.decors || S.decors;
+  S.customGroups = state.customGroups || S.customGroups;
+  S.room = state.room || S.room;
+  S.floorColor = state.floorColor || S.floorColor;
+  S.wallColor = state.wallColor || S.wallColor;
+  S.defTable = state.defTable || S.defTable;
+  S.defChair = state.defChair || S.defChair;
+  S.pan = state.pan || S.pan;
+  S.zoom = state.zoom || S.zoom;
+  S.nid = state.nid || S.nid;
+  S.ngid = state.ngid || S.ngid;
+  S.ndid = state.ndid || S.ndid;
+  S.ncgid = state.ncgid || S.ncgid;
+  if(state.tsizes)S.tsizes=state.tsizes;
+  if(state.showDims!=null)S.showDims=state.showDims;
+}
+function resetView(){
+  const rw=S.room.w*SC,rh=S.room.h*SC,pad=50;
+  S.zoom=Math.min((cv.width-pad*2)/rw,(cv.height-pad*2)/rh,1.2);
+  S.pan.x=(cv.width-rw*S.zoom)/2;S.pan.y=(cv.height-rh*S.zoom)/2;R();
+}
+
+// --- Init ---
+resize();
+S.guests=[
+  {id:S.ngid++,name:'Анна Иванова',seated:false},{id:S.ngid++,name:'Михаил Петров',seated:false},
+  {id:S.ngid++,name:'Елена Смирнова',seated:false},{id:S.ngid++,name:'Дмитрий Козлов',seated:false},
+  {id:S.ngid++,name:'Мария Новикова',seated:false},{id:S.ngid++,name:'Александр Волков',seated:false},
+  {id:S.ngid++,name:'Ольга Белова',seated:false},{id:S.ngid++,name:'Сергей Лебедев',seated:false},
+];
+S.tables=[
+  {id:S.nid++,x:2*SC,y:2.5*SC,shape:'round',seats:8,name:'Стол 1',rot:0,color:'#7a4f2e',chairColor:'#c8944a',seatGuests:Array(8).fill(null)},
+  {id:S.nid++,x:6*SC,y:2.5*SC,shape:'round',seats:8,name:'Стол 2',rot:0,color:'#3a6b4a',chairColor:'#7abd8e',seatGuests:Array(8).fill(null)},
+  {id:S.nid++,x:4*SC,y:7.5*SC,shape:'rect',seats:10,name:'Президиум',rot:0,color:'#4a3a7a',chairColor:'#9a8ad4',seatGuests:Array(10).fill(null)},
+];
+S.decors=[
+  {id:S.ndid++,type:'dance',x:8.5*SC,y:2*SC,w:3,h:3,rot:0,label:'Танцпол',color:DT.dance.color},
+  {id:S.ndid++,type:'entrance',x:5*SC,y:9.4*SC,w:2,h:.4,rot:0,label:'Вход',color:DT.entrance.color},
+];
+loadState().then(loaded=>{rebuildGuests();if(loaded){R();}else{resetView();}}).catch(()=>{rebuildGuests();resetView();});
+</script>
+</body>
+</html>
